@@ -1,0 +1,7 @@
+target/
+node_modules/
+dist/
+.keys/
+.env*
+*.log
+artifacts/*.wasm
