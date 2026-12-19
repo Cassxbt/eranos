@@ -65,24 +65,26 @@ export function positionOf(view: CircleView, did: string): Position | undefined 
   }
 }
 
-export function actionsFor(view: CircleView, did: string, account: AccountView, now: number): Action[] {
+export function withdrawAction(account: AccountView): Action | undefined {
+  const claimable = BigInt(account.claimable)
+  if (claimable === 0n) return undefined
+  return {
+    kind: 'withdraw',
+    title: `Withdraw ${units(claimable)} units`,
+    msg: { withdraw: {} },
+    funds: 0n,
+    gas: 400_000n,
+    lines: [
+      `Sends ${amount(claimable)} from the Eranos contract to the wallet signing this transaction.`,
+      'The contract first checks that this wallet is the one your ME ID currently names. Any other wallet is refused.',
+      'Nothing else changes: no debt, limit or circle position moves.',
+    ],
+  }
+}
+
+export function actionsFor(view: CircleView, did: string, now: number): Action[] {
   const p = positionOf(view, did)
   const actions: Action[] = []
-  const claimable = BigInt(account.claimable)
-  if (claimable > 0n) {
-    actions.push({
-      kind: 'withdraw',
-      title: `Withdraw ${units(claimable)} units`,
-      msg: { withdraw: {} },
-      funds: 0n,
-      gas: 400_000n,
-      lines: [
-        `Sends ${amount(claimable)} from the Eranos contract to the wallet signing this transaction.`,
-        'The contract first checks that this wallet is the one your ME ID currently names. Any other wallet is refused.',
-        'Nothing else changes: no debt, limit or circle position moves.',
-      ],
-    })
-  }
   if (!p || p.finished) return actions
   const c = view.circle
   const t = c.round

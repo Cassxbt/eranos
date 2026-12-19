@@ -22,3 +22,30 @@ ok  X round 1 deposit ben                  h=5928889 gas=262788 6648510959D1
 ok  X round 1 deposit chi                  h=5928891 gas=259777 E30C4D1D6C36 
 ok  X round 1 deposit dara                 h=5928894 gas=259946 605D6C288A88 
 ok  X round 1 deposit eli                  h=5928895 gas=260113 74548F6A874A 
+ok  X round 1 resolve: Ada draws 6         h=5928921 gas=265867 D2A75BF481F5 
+ok  Ada withdraws her 6                    h=5928922 gas=210010 1041F742B691 
+REFUSED lock Y asking another 6: refused       h=5928924 gas=206747 13C32C8685E9 failed to execute message; message index: 0: borrowing capacity exceeded for ME ID 2612197350455: in use 600000, requested 600000, cap 1000000: execute wasm con
+ok  lock revised Y for 4 (circle 3)        h=5928925 gas=364947 3115ED1090F8 
+ok  X round 2 deposit chi                  h=5928927 gas=260163 D8E6FFF6B771 
+ok  X round 2 deposit dara                 h=5928928 gas=260163 62F7AB9B8751 
+ok  X round 2 deposit eli                  h=5928930 gas=260131 013032AEC1A5 
+ok  Y round 1 deposit ben                  h=5928931 gas=260113 E8634F2F408E 
+ok  Y round 1 deposit chi                  h=5928933 gas=260280 7FA7001FBAD4 
+ok  Y round 1 deposit dara                 h=5928935 gas=260449 7FD911136927 
+ok  Y round 1 deposit eli                  h=5928936 gas=260648 A4D380125A19 
+Ada does not repay Ben in X.
+ok  Y round 1 resolve: Ada refused         h=5928958 gas=253000 A04B8AB84124 recipient ME ID 2612197350455 has an overdue repayment
+ok  X round 2 resolve: miss latches savings-only h=5928960 gas=265367 CB21DFA0B206 circle is savings-only after a missed repayment
+ok  Ben withdraws his 8                    h=5928962 gas=209941 C13F0ECAEEC6 
+ok  Eli exits X with his 20                h=5928963 gas=244636 1DDD80E87D18 
+ok  Eli withdraws                          h=5928965 gas=209943 D2C0C624A9D1 
+ok  Ada repays 1 of the 2 she owes Ben     h=5928966 gas=234511 32B27C16B461 
+REFUSED retry with stale balance: refused      h=5928967 gas=219911 370EE81EEB06 failed to execute message; message index: 0: outstanding balance changed: expected 200000, actual 100000: execute wasm contract failed
+ok  Ben withdraws the 1                    h=5928968 gas=209938 2037854E5F03 
+ada   did=2612197350455 used=5 blocked=True claimable=0
+ben   did=2612190635588 used=3 blocked=False claimable=0
+chi   did=2612199675732 used=2 blocked=False claimable=0
+dara  did=2612192308157 used=1 blocked=False claimable=0
+eli   did=2612198383914 used=0 blocked=False claimable=0
+custody {'saved': 76, 'pending': 0, 'claimable': 0, 'total': 76}
+log written to artifacts/testnet-run-20261219-041813.jsonl

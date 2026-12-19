@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ChainUnavailable, explorerTx, latestBlock, shortHash, smart, txByHash, units } from './chain'
 import { connect, execute, hasKeplr } from './keplr'
-import { actionsFor, positionOf, type Action } from './position'
+import { actionsFor, positionOf, withdrawAction, type Action } from './position'
 import type { AccountView, CircleView, IdentityView } from './types'
 import demo from './demo-members.json'
 
@@ -100,7 +100,7 @@ function ActionCard({ action, signer, onDone }: { action: Action; signer: string
 function CirclePosition({ view, data, signer, refresh }: { view: CircleView; data: Loaded; signer: string | null; refresh: () => void }) {
   const p = positionOf(view, data.identity.did)!
   const c = view.circle
-  const actions = actionsFor(view, data.identity.did, data.account, data.now).filter((a) => a.kind !== 'withdraw')
+  const actions = actionsFor(view, data.identity.did, data.now)
   const status = view.finished ? 'Finished' : c.savings_only ? 'Savings only' : `Round ${c.round + 1} of ${c.seats.length}`
   return (
     <section className="circle">
@@ -183,7 +183,7 @@ export function MemberPage() {
     }
   }
 
-  const withdraw = data && BigInt(data.account.claimable) > 0n ? actionsFor(data.circles[0] ?? ({} as CircleView), data.identity.did, data.account, data.now).find((a) => a.kind === 'withdraw') : undefined
+  const withdraw = data ? withdrawAction(data.account) : undefined
   const canSign = signer !== null && signer === address
 
   return (

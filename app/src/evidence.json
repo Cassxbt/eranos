@@ -1,1 +1,164 @@
-[]
+[
+  {
+    "label": "propose ada/ben/chi/dara/eli [2, 2, 2, 2, 0]",
+    "txhash": "C7F5D0BD7984E535A329933F68995F6F3D30EFA8007622DCFBFD8C7F0F4F9ABE",
+    "expect": "ok",
+    "key": false
+  },
+  {
+    "label": "propose ada/ben/chi/dara/eli [2, 2, 2, 2, 0]",
+    "txhash": "8575DEDC698B381FA535BFBA138794058736EB67788F1DE053EAC039893DD1EC",
+    "expect": "ok",
+    "key": false
+  },
+  {
+    "label": "propose ada/ben/chi/dara/eli [1, 1, 1, 1, 1]",
+    "txhash": "4EFB9D78CC51EBE17C4D4087952C836209B9D3B1ED181E1717EB452E476D2407",
+    "expect": "ok",
+    "key": false
+  },
+  {
+    "label": "lock X (circle 1)",
+    "txhash": "0141FB03D93C0D7A32465A46993B65D5A4D31ED402489A2E084B1176AC76EC1A",
+    "expect": "ok",
+    "key": false
+  },
+  {
+    "label": "X round 1 deposit ben",
+    "txhash": "6648510959D11B5E3EF6D0AB7958C40643FD697A7D1E5EA77B5E2B14111EA77F",
+    "expect": "ok",
+    "key": false
+  },
+  {
+    "label": "X round 1 deposit chi",
+    "txhash": "E30C4D1D6C36AB17B20C11A6F1981E18B87F9793183AD501C07A587B380E41A3",
+    "expect": "ok",
+    "key": false
+  },
+  {
+    "label": "X round 1 deposit dara",
+    "txhash": "605D6C288A88188848E0766A1C1D73B8CF5BD2EA22593AFDB7ACDE740AFA6D55",
+    "expect": "ok",
+    "key": false
+  },
+  {
+    "label": "X round 1 deposit eli",
+    "txhash": "74548F6A874A5FB392F888C32517DD9173ACF03DAC906E7B181E35E73ED44024",
+    "expect": "ok",
+    "key": false
+  },
+  {
+    "label": "X round 1 resolve: Ada draws 6",
+    "txhash": "D2A75BF481F582E41CD0570F749C9E9BEEC1464E7BB285D9B2FEC0ED4FF1790D",
+    "expect": "ok",
+    "key": true
+  },
+  {
+    "label": "Ada withdraws her 6",
+    "txhash": "1041F742B691BA4D7E94194104B374E1009C86960717315C750F8E2612CC0BF0",
+    "expect": "ok",
+    "key": false
+  },
+  {
+    "label": "lock Y asking another 6: refused",
+    "txhash": "13C32C8685E9DDE11A20CC457D99756D24FA4DF8922429A6A0E6866391863DC2",
+    "expect": "refused",
+    "key": true
+  },
+  {
+    "label": "lock revised Y for 4 (circle 3)",
+    "txhash": "3115ED1090F849C5CB9EA062D3037363F6E07267FB77357C90C4B21373B5D3BD",
+    "expect": "ok",
+    "key": true
+  },
+  {
+    "label": "X round 2 deposit chi",
+    "txhash": "D8E6FFF6B77198409DC1836BF7B63D5DE2467CF8967C674549ED7C9C12E8B4D2",
+    "expect": "ok",
+    "key": false
+  },
+  {
+    "label": "X round 2 deposit dara",
+    "txhash": "62F7AB9B87517DBA1FF136F74618F2C27A69689DB891F3B776175316FBF7EB00",
+    "expect": "ok",
+    "key": false
+  },
+  {
+    "label": "X round 2 deposit eli",
+    "txhash": "013032AEC1A5A079F1F068CEC9152C4B0CEFC3EA0350673330537073420A5103",
+    "expect": "ok",
+    "key": false
+  },
+  {
+    "label": "Y round 1 deposit ben",
+    "txhash": "E8634F2F408E398F22730E8385B92CBE33331576AC228D7088D907CFFF047484",
+    "expect": "ok",
+    "key": false
+  },
+  {
+    "label": "Y round 1 deposit chi",
+    "txhash": "7FA7001FBAD4CE4D9A07679074F7E6039213A56DD4702171D7D1AE7BE7C3CA6F",
+    "expect": "ok",
+    "key": false
+  },
+  {
+    "label": "Y round 1 deposit dara",
+    "txhash": "7FD9111369270A28D15AF46012B5A586F1355A035E41B0D1FD704F1536470AD2",
+    "expect": "ok",
+    "key": false
+  },
+  {
+    "label": "Y round 1 deposit eli",
+    "txhash": "A4D380125A19BF563B096A244010815B258C7B3D7641C96FB73B13DF44B45D4A",
+    "expect": "ok",
+    "key": false
+  },
+  {
+    "label": "Y round 1 resolve: Ada refused",
+    "txhash": "A04B8AB841240DD938A73D370451763DEED0A577F7E4775260B98CEE9B17A65A",
+    "expect": "ok",
+    "key": true
+  },
+  {
+    "label": "X round 2 resolve: miss latches savings-only",
+    "txhash": "CB21DFA0B206F44AAEC7515944923FA32AAECF44D4FEF243918B409B91BD8286",
+    "expect": "ok",
+    "key": true
+  },
+  {
+    "label": "Ben withdraws his 8",
+    "txhash": "C13F0ECAEEC6DD45ADD19C3075941AC724FDD2937B8CF5B0A27DE94CCDFB61BA",
+    "expect": "ok",
+    "key": false
+  },
+  {
+    "label": "Eli exits X with his 20",
+    "txhash": "1DDD80E87D18EA75991B9C6A2B6B0369B6EC4167ED5CB2F9467946D9B44E00CA",
+    "expect": "ok",
+    "key": true
+  },
+  {
+    "label": "Eli withdraws",
+    "txhash": "D2C0C624A9D180733FE6613B9100E27BCF7B8BA7D247F2F5D608E135A700E2F5",
+    "expect": "ok",
+    "key": false
+  },
+  {
+    "label": "Ada repays 1 of the 2 she owes Ben",
+    "txhash": "32B27C16B46184426400F12AA26CCF09AA814DF84A0D2E3BEF23A0FEB85F7E5F",
+    "expect": "ok",
+    "key": false
+  },
+  {
+    "label": "retry with stale balance: refused",
+    "txhash": "370EE81EEB064CF0F6F94EA9D287B98E0EAC0147284659DB588935BCC623498C",
+    "expect": "refused",
+    "key": true
+  },
+  {
+    "label": "Ben withdraws the 1",
+    "txhash": "2037854E5F036AFF86C8C48FBE3B7911CF4068F9B6585DA0D55530878D3B20AA",
+    "expect": "ok",
+    "key": false
+  }
+]
