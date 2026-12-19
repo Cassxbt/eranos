@@ -217,6 +217,9 @@ impl Chain {
         let result = execute(self.deps.as_mut(), self.env.clone(), info, msg);
         match &result {
             Ok(response) => {
+                for a in &response.attributes {
+                    assert!(!a.key.is_empty() && !a.value.trim().is_empty(), "wasmd rejects empty attribute {:?}", a.key);
+                }
                 let attached: u128 = funds.iter().map(|c| c.amount.u128()).sum();
                 self.custody += attached;
                 self.deposited += attached;

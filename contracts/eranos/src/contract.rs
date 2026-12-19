@@ -453,8 +453,11 @@ fn resolve(deps: DepsMut, env: Env, info: MessageInfo, id: u64, round: u32) -> C
         .add_attribute("repaid", received)
         .add_attribute("drawn", drawn)
         .add_attribute("credited", credit)
-        .add_attribute("missed", missed.join(","))
         .add_attribute("savings_only", circle.savings_only.to_string());
+    // wasmd rejects empty attribute values.
+    if !missed.is_empty() {
+        response = response.add_attribute("missed", missed.join(","));
+    }
     if !refusal.is_empty() {
         response = response.add_attribute("draw_refused", refusal);
     }

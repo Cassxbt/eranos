@@ -1,0 +1,17 @@
+contract me17v6x7y4x6zvplrlcnq2el8fphwr3wak3kusrjgwgm5na4fehhsjsvawkll, unit 100000 umec, contribution 1000000 umec, log testnet-run-20261219-041813.jsonl
+ok  propose ada/ben/chi/dara/eli [2, 2, 2, 2, 0] h=5928863 gas=267967 C7F5D0BD7984 
+ok  approve p1 by ada                      h=5928864 gas=230206 1717BA815A55 
+ok  approve p1 by ben                      h=5928866 gas=230134 D60AF3D84D82 
+ok  approve p1 by chi                      h=5928867 gas=230101 0855669FF71C 
+ok  approve p1 by dara                     h=5928868 gas=230068 0DCEC61F6FB2 
+ok  approve p1 by eli                      h=5928869 gas=230035 E9FED769D0B1 
+ok  propose ada/ben/chi/dara/eli [2, 2, 2, 2, 0] h=5928870 gas=267967 8575DEDC698B 
+ok  approve p2 by ada                      h=5928871 gas=230206 5CA0FE0D1D16 
+ok  approve p2 by ben                      h=5928872 gas=230134 A90D3EC3F1A9 
+ok  approve p2 by chi                      h=5928874 gas=230101 3C3CC95B9461 
+ok  approve p2 by dara                     h=5928876 gas=230068 D4697DA1FD2E 
+ok  approve p2 by eli                      h=5928878 gas=230035 9C4CDB1C7BE1 
+ok  propose ada/ben/chi/dara/eli [1, 1, 1, 1, 1] h=5928879 gas=268620 4EFB9D78CC51 
+ok  approve p3 by ada                      h=5928881 gas=230374 7BC984687C6E 
+ok  approve p3 by ben                      h=5928882 gas=230302 A851964FEBF6 
+ok  approve p3 by chi                      h=5928883 gas=230270 930C1569D419 

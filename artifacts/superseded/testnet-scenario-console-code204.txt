@@ -1,0 +1,37 @@
+contract me1zjsh2m84hlty0gawvc8gwuvxjdjrk3turcafnm26syfeg96rq5usm67zv4, unit 100000 umec, contribution 1000000 umec, log testnet-run-20261219-041138.jsonl
+ok  propose ada/ben/chi/dara/eli [2, 2, 2, 2, 0] h=5928783 gas=267985 E1352D6AA415 
+ok  approve p1 by ada                      h=5928784 gas=230224 2FA67C7A7C1C 
+ok  approve p1 by ben                      h=5928785 gas=240171 CAE66630628D 
+ok  approve p1 by chi                      h=5928787 gas=240138 73AD77CD5483 
+ok  approve p1 by dara                     h=5928788 gas=240105 972D99DC1BD0 
+ok  approve p1 by eli                      h=5928790 gas=240072 613AF430219A 
+ok  propose ada/ben/chi/dara/eli [2, 2, 2, 2, 0] h=5928792 gas=267985 2F8C81B6528C 
+ok  approve p2 by ada                      h=5928794 gas=230224 14698714C1D0 
+ok  approve p2 by ben                      h=5928796 gas=230152 0FF4630EC4DD 
+ok  approve p2 by chi                      h=5928797 gas=230119 38B01731F662 
+ok  approve p2 by dara                     h=5928799 gas=230086 905FAF65FE20 
+ok  approve p2 by eli                      h=5928800 gas=230053 8D87892FAA72 
+ok  propose ada/ben/chi/dara/eli [1, 1, 1, 1, 1] h=5928802 gas=268638 1F11B463BE28 
+ok  approve p3 by ada                      h=5928803 gas=230392 F559E8411FDF 
+ok  approve p3 by ben                      h=5928804 gas=230320 E2243FBCF326 
+ok  approve p3 by chi                      h=5928805 gas=230288 5826587FAACD 
+ok  approve p3 by dara                     h=5928806 gas=230255 F7EF01E53365 
+ok  approve p3 by eli                      h=5928807 gas=230222 DD1896EE9A39 
+ok  lock X (circle 1)                      h=5928808 gas=330225 BB0BAA7E739B 
+ok  X round 1 deposit ben                  h=5928810 gas=262806 D9AFBC255EDE 
+ok  X round 1 deposit chi                  h=5928811 gas=259795 1D35B1EDA695 
+ok  X round 1 deposit dara                 h=5928813 gas=259964 E588C8CA7B3A 
+ok  X round 1 deposit eli                  h=5928814 gas=260131 5690FB46B208 
+Traceback (most recent call last):
+  File "scripts/scenario.py", line 183, in <module>
+    sys.exit(run())
+             ~~~^^
+  File "scripts/scenario.py", line 152, in run
+    execute("X round 1 resolve: Ada draws 6", "ben", {"resolve": {"circle": x, "round": 0}})
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "scripts/scenario.py", line 77, in execute
+    broadcast = json.loads(med(*args).splitlines()[-1])
+                           ~~~^^^^^^^
+  File "scripts/scenario.py", line 31, in med
+    raise RuntimeError(out.stderr.strip() or out.stdout.strip())
+RuntimeError: Error: rpc error: code = Unknown desc = rpc error: code = Unknown desc = failed to execute message; message index: 0: dispatch: Empty attribute value. Key: missed: invalid event [CosmWasm/wasmd@v0.43.0/x/wasm/keeper/events.go:60] With gas wanted: '18446744073709551615' and gas used: '328807' : unknown request
