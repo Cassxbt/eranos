@@ -15,3 +15,4 @@ ok  propose ada/ben/chi/dara/eli [1, 1, 1, 1, 1] h=5928879 gas=268620 4EFB9D78CC
 ok  approve p3 by ada                      h=5928881 gas=230374 7BC984687C6E 
 ok  approve p3 by ben                      h=5928882 gas=230302 A851964FEBF6 
 ok  approve p3 by chi                      h=5928883 gas=230270 930C1569D419 
+ok  approve p3 by dara                     h=5928884 gas=230237 7EF4A654C8DB 
