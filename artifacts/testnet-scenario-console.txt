@@ -16,3 +16,9 @@ ok  approve p3 by ada                      h=5928881 gas=230374 7BC984687C6E
 ok  approve p3 by ben                      h=5928882 gas=230302 A851964FEBF6 
 ok  approve p3 by chi                      h=5928883 gas=230270 930C1569D419 
 ok  approve p3 by dara                     h=5928884 gas=230237 7EF4A654C8DB 
+ok  approve p3 by eli                      h=5928886 gas=230204 8EDC00C07CA4 
+ok  lock X (circle 1)                      h=5928888 gas=330207 0141FB03D93C 
+ok  X round 1 deposit ben                  h=5928889 gas=262788 6648510959D1 
+ok  X round 1 deposit chi                  h=5928891 gas=259777 E30C4D1D6C36 
+ok  X round 1 deposit dara                 h=5928894 gas=259946 605D6C288A88 
+ok  X round 1 deposit eli                  h=5928895 gas=260113 74548F6A874A 
