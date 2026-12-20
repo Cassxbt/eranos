@@ -68,7 +68,7 @@ One unit is 100,000 umec (0.001 test MEC); contribution C = 10 units, cap = 10 u
 
 Three refusals matter, and they are different:
 1. **Identity.** A wallet with no ME ID cannot propose a circle. The contract asks ME Hub's identity module, inside the transaction.
-2. **Capacity.** Proposal 2 cannot lock because Ada's 6 in use plus 6 more would pass her cap of 10. The lock reverts and nothing is reserved. Proposal 3, which all five had approved in advance with Ada at 4, then locks as Circle 3.
+2. **Capacity.** Proposal 2 cannot lock because Ada's 6 in use plus 6 more would pass her cap of 10. The lock reverts and nothing is reserved. Proposal 3, with every limit at 1 so that Ada's advance is 4, had already been approved by all five and then locks as Circle 3.
 3. **A stale balance.** A repeat payment naming the old outstanding balance is refused, so a retried payment cannot pay twice.
 
 And one successful transaction that releases nothing: Circle 3's settlement, above.
