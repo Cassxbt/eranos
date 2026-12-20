@@ -79,8 +79,8 @@ const KEPLR = `(() => {
  * Opens a page on `build` ('dist' or 'dist-signing') with the recorded node behind `node(url, req)`.
  * `node` may return { status, json } or { abort: true } or undefined to fall through to the recording.
  */
-export async function open(browser, { build = 'dist', node, keplr = false, reducedMotion = 'no-preference', viewport = { width: 1280, height: 800 } } = {}) {
-  const context = await browser.newContext({ viewport, reducedMotion })
+export async function open(browser, { build = 'dist', node, keplr = false, reducedMotion = 'no-preference', viewport = { width: 1280, height: 800 }, video, blockFonts = false } = {}) {
+  const context = await browser.newContext({ viewport, reducedMotion, ...(video ? { recordVideo: { dir: video, size: viewport } } : {}) })
   const page = await context.newPage()
   const seen = { posts: [], gets: [], blocked: [], errors: [] }
   page.on('pageerror', (e) => seen.errors.push(e.message))
@@ -90,6 +90,7 @@ export async function open(browser, { build = 'dist', node, keplr = false, reduc
     const url = req.url()
     if (url.startsWith(ORIGIN + '/')) {
       const path = new URL(url).pathname
+      if (blockFonts && path.startsWith('/fonts/')) return route.abort()
       const file = join(ROOT, build, path === '/' ? 'index.html' : path)
       if (!existsSync(file)) return route.fulfill({ status: 404, body: 'not found' })
       return route.fulfill({ status: 200, path: file, headers: { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' } })
