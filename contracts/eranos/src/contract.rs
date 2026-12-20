@@ -1,5 +1,5 @@
 use cosmwasm_std::{
-    entry_point, to_json_binary, BankMsg, Binary, Coin, Deps, DepsMut, Env, MessageInfo,
+    entry_point, to_json_binary, Addr, BankMsg, Binary, Coin, Deps, DepsMut, Env, MessageInfo,
     Order, Response, StdError, StdResult, Storage, Uint128,
 };
 use sha2::{Digest, Sha256};
@@ -18,6 +18,8 @@ use crate::state::{
 const MIN_SEATS: usize = 3;
 const MAX_SEATS: u8 = 15;
 const MAX_ACTIVE_CIRCLES: u8 = 8;
+/// Longest allowed round, so savings cannot be locked behind a deadline that never arrives.
+const MAX_INTERVAL_SECS: u64 = 30 * 24 * 60 * 60;
 /// Each member may let at most a fifth of each contribution be advanced.
 const LIMIT_DIVISOR: u128 = 5;
 
@@ -111,8 +113,11 @@ fn propose(
     if contribution.is_zero() {
         return terms("contribution must be positive".into());
     }
-    if interval_secs < config.min_interval_secs {
-        return terms(format!("interval must be at least {}s", config.min_interval_secs));
+    if interval_secs < config.min_interval_secs || interval_secs > MAX_INTERVAL_SECS {
+        return terms(format!(
+            "interval must be between {}s and {MAX_INTERVAL_SECS}s",
+            config.min_interval_secs
+        ));
     }
     let max_limit = contribution / Uint128::new(LIMIT_DIVISOR);
     if limits.iter().any(|q| *q > max_limit) {
@@ -473,9 +478,8 @@ fn draw_refusal(deps: Deps, circle: &Circle, t: usize, now: u64) -> StdResult<Op
     if delinquent(deps.storage, &payee.did, now, Some(circle.id))? {
         return Ok(Some(format!("recipient ME ID {} has an overdue repayment", payee.did)));
     }
-    match identity::verify(deps, &payee.controller, None) {
-        Ok(id) if id.did == payee.did => {}
-        _ => return Ok(Some("recipient ME ID could not be verified".into())),
+    if !still_active(deps, &payee.controller, &payee.did) {
+        return Ok(Some("recipient ME ID could not be verified".into()));
     }
     for j in t + 1..circle.seats.len() {
         if circle.pair(t, j).is_zero() {
@@ -488,8 +492,18 @@ fn draw_refusal(deps: Deps, circle: &Circle, t: usize, now: u64) -> StdResult<Op
         if delinquent(deps.storage, &funder.did, now, Some(circle.id))? {
             return Ok(Some(format!("funder seat {j} has an overdue repayment")));
         }
+        if !still_active(deps, &funder.controller, &funder.did) {
+            return Ok(Some(format!("funder seat {j} ME ID could not be verified")));
+        }
     }
     Ok(None)
+}
+
+/// Whether the ME ID last seen at `address` is still that ME ID and active. Nobody is paid here:
+/// the draw only credits the ME ID, and withdrawal separately requires its current wallet. So a
+/// record that now names a newer wallet still counts; a missing or inactive record does not.
+fn still_active(deps: Deps, address: &Addr, did: &str) -> bool {
+    matches!(identity::lookup(deps, address.as_str()), Ok(id) if id.did == did && id.active)
 }
 
 fn exit(deps: DepsMut, info: MessageInfo, id: u64) -> ContractResult {
@@ -589,7 +603,7 @@ fn withdraw(deps: DepsMut, info: MessageInfo) -> ContractResult {
 }
 
 #[entry_point]
-pub fn query(deps: Deps, _env: Env, msg: QueryMsg) -> StdResult<Binary> {
+pub fn query(deps: Deps, env: Env, msg: QueryMsg) -> StdResult<Binary> {
     match msg {
         QueryMsg::Config {} => to_json_binary(&CONFIG.load(deps.storage)?),
         QueryMsg::Proposal { id } => to_json_binary(&proposal_view(deps, id)?),
@@ -604,7 +618,7 @@ pub fn query(deps: Deps, _env: Env, msg: QueryMsg) -> StdResult<Binary> {
                 kyc_level: id.kyc_level,
             })
         }
-        QueryMsg::Custody {} => to_json_binary(&custody(deps)?),
+        QueryMsg::Custody {} => to_json_binary(&custody(deps, &env)?),
     }
 }
 
@@ -668,7 +682,7 @@ fn account_view(deps: Deps, did: String) -> StdResult<AccountView> {
     })
 }
 
-fn custody(deps: Deps) -> StdResult<CustodyView> {
+fn custody(deps: Deps, env: &Env) -> StdResult<CustodyView> {
     let (mut saved, mut pending, mut claimable) = (Uint128::zero(), Uint128::zero(), Uint128::zero());
     for item in CIRCLES.range(deps.storage, None, None, Order::Ascending) {
         let (_, circle) = item?;
@@ -680,11 +694,17 @@ fn custody(deps: Deps) -> StdResult<CustodyView> {
     for item in CLAIMABLE.range(deps.storage, None, None, Order::Ascending) {
         claimable += item?.1;
     }
+    let total = saved + pending + claimable;
+    let denom = CONFIG.load(deps.storage)?.denom;
+    let bank = deps.querier.query_balance(&env.contract.address, denom)?.amount;
     Ok(CustodyView {
         saved,
         pending,
         claimable,
-        total: saved + pending + claimable,
+        total,
+        bank,
+        // Coins sent straight to the contract belong to no member and never enter settlement.
+        surplus: bank.saturating_sub(total),
     })
 }
 

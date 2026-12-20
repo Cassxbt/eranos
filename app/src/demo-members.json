@@ -1,22 +1,27 @@
 [
   {
     "name": "Ada",
-    "address": "me1kpe7vm87hla8qp0a8lxm2cdmjk0eu48gnlkjqv"
+    "address": "me1kpe7vm87hla8qp0a8lxm2cdmjk0eu48gnlkjqv",
+    "did": "2612197350455"
   },
   {
     "name": "Ben",
-    "address": "me1u47j7hp45rjwfl43gztwwd5z34c23nl85ssz5e"
+    "address": "me1u47j7hp45rjwfl43gztwwd5z34c23nl85ssz5e",
+    "did": "2612190635588"
   },
   {
     "name": "Chi",
-    "address": "me1m8rhrtsxjwz8juxyzmay5hzea3qjdedd453hyz"
+    "address": "me1m8rhrtsxjwz8juxyzmay5hzea3qjdedd453hyz",
+    "did": "2612199675732"
   },
   {
     "name": "Dara",
-    "address": "me1zr4f0cn4nqjasz8ntatngxk5749p57eh337v53"
+    "address": "me1zr4f0cn4nqjasz8ntatngxk5749p57eh337v53",
+    "did": "2612192308157"
   },
   {
     "name": "Eli",
-    "address": "me1wpave4pza0w4sppmhct5u4q8knwr05qpg2gg0m"
+    "address": "me1wpave4pza0w4sppmhct5u4q8knwr05qpg2gg0m",
+    "did": "2612198383914"
   }
 ]

@@ -38,7 +38,7 @@ struct DidResponse<'a> {
 
 #[derive(Default)]
 pub struct DidQuerier {
-    base: MockQuerier,
+    pub base: MockQuerier,
     /// address -> record the chain returns for a Did query from that address.
     pub records: HashMap<String, DidInfo>,
 }
@@ -69,6 +69,8 @@ pub struct Chain {
     pub start: u64,
     /// Native balance the bank module would hold for the contract.
     pub custody: u128,
+    /// Coins sent to the contract outside any Eranos message.
+    pub surplus: u128,
     pub deposited: u128,
     pub withdrawn: BTreeMap<String, u128>,
     pub circles: Vec<u64>,
@@ -105,6 +107,7 @@ impl Chain {
             env,
             start,
             custody: 0,
+            surplus: 0,
             deposited: 0,
             withdrawn: BTreeMap::new(),
             circles: Vec::new(),
@@ -242,8 +245,18 @@ impl Chain {
                 assert_eq!(self.custody_view(), custody_before, "a rejected call changed custody");
             }
         }
+        let contract = self.env.contract.address.to_string();
+        self.deps.querier.base.update_balance(contract, coins(self.custody + self.surplus, DENOM));
         self.check_invariants();
         result
+    }
+
+    /// A plain bank send to the contract, outside any Eranos message.
+    pub fn send_to_contract(&mut self, amount: u128) {
+        self.surplus += amount;
+        let contract = self.env.contract.address.to_string();
+        self.deps.querier.base.update_balance(contract, coins(self.custody + self.surplus, DENOM));
+        self.check_invariants();
     }
 
     pub fn query<T: serde::de::DeserializeOwned>(&self, msg: QueryMsg) -> T {
@@ -297,6 +310,7 @@ impl Chain {
     pub fn check_invariants(&self) {
         let custody = self.custody_view();
         assert_eq!(custody.total.u128(), self.custody, "contract accounting differs from bank custody");
+        assert_eq!(custody.surplus.u128(), self.surplus, "surplus misreported");
 
         let mut expected_used: BTreeMap<String, u128> = BTreeMap::new();
         for &id in &self.circles {

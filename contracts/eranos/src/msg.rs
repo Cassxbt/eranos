@@ -116,5 +116,10 @@ pub struct CustodyView {
     pub saved: Uint128,
     pub pending: Uint128,
     pub claimable: Uint128,
+    /// What the contract owes members: saved + pending + claimable.
     pub total: Uint128,
+    /// Native balance the bank module reports for the contract.
+    pub bank: Uint128,
+    /// Bank balance above `total`, from coins sent outside any Eranos action.
+    pub surplus: Uint128,
 }

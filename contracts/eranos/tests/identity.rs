@@ -138,3 +138,35 @@ fn blocked_member_cannot_join_a_new_borrowing_circle() {
     chain.exec("ben", ExecuteMsg::Lock { proposal: z }, 0).unwrap();
     let _ = Uint128::zero();
 }
+
+#[test]
+fn rebind_before_own_turn_keeps_the_advance_and_pays_only_the_new_wallet() {
+    let mut chain = Chain::five();
+    let id = chain.form(&FIVE, &MIXED).unwrap();
+    for name in &FIVE[1..] {
+        chain.deposit(name, id, 0).unwrap();
+    }
+    let old = chain.addr("ada");
+    let new = chain.rebind("ada", "ada-new-phone");
+    chain.at(11);
+    let r = chain.resolve(id, 0).unwrap();
+    assert_eq!(attr(&r, "drawn").as_deref(), Some("6"));
+    assert!(chain.exec_as(&old, ExecuteMsg::Withdraw {}, &[]).is_err());
+    chain.exec("ada", ExecuteMsg::Withdraw {}, 0).unwrap();
+    assert_eq!(chain.withdrawn[&new.to_string()], 6);
+}
+
+#[test]
+fn unsolicited_coins_are_reported_as_surplus_and_never_settled() {
+    let mut chain = Chain::five();
+    let id = chain.form(&FIVE, &MIXED).unwrap();
+    chain.send_to_contract(7);
+    for name in &FIVE[1..] {
+        chain.deposit(name, id, 0).unwrap();
+    }
+    chain.at(11);
+    chain.resolve(id, 0).unwrap();
+    assert_eq!(chain.withdraw("ada"), 6);
+    let custody = chain.custody_view();
+    assert_eq!((custody.total.u128(), custody.surplus.u128(), custody.bank.u128()), (34, 7, 41));
+}

@@ -1,1 +1,1 @@
-38671a46816c6c9f5f59efefc8c7875404cd34de04fd20b66bd614b37d7c71d7  ../../artifacts/eranos.wasm
+f9f321d90e809f71bc4c2e762369d2daa711751d8f7fb22b99e332ccfee80d5d  artifacts/eranos.wasm
