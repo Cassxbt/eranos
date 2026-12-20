@@ -67,7 +67,41 @@ export const CASES = [
   ['P47', 'broken debt', 'Mismatch'],
   ['P48', 'unknown call in history', 'not Verified'],
   ['P49', 'V2k final', 'Verified'],
+  ['S01', 'reversed header window', 'Verified'],
+  ['S01b', 'reversed header window, every attempt', 'Incomplete'],
+  ['S02', 'header without time', 'Incomplete'],
+  ['S03', 'bank wrong denomination', 'Incomplete'],
+  ['S04', 'contradictory code record', 'Mismatch'],
+  ['S05', 'initial admin', 'Mismatch'],
+  ['S06', 'initial height', 'Mismatch'],
+  ['S07', 'initial nonzero code', 'Mismatch'],
+  ['S08', 'initial funds', 'Mismatch'],
+  ['S09', 'cure fee', 'Mismatch'],
+  ['S10', 'different contribution', 'Mismatch'],
+  ['S11', 'different interval', 'Mismatch'],
+  ['S12', 'different quote', 'Mismatch'],
+  ['S13', 'different proposer', 'Mismatch'],
+  ['S14', 'later stored expiry', 'Mismatch'],
+  ['S15', 'wrong account controller', 'Mismatch'],
+  ['S16', 'wrong DID receipt signer', 'Mismatch'],
+  ['S17', 'wrong refusal reason', 'Mismatch'],
+  ['S18', 'missing refusal receipt', 'Incomplete'],
+  ['S19', 'missing event attributes', 'Incomplete'],
+  ['S20', 'missing error text', 'Incomplete'],
+  ['S21', 'malformed balance', 'Incomplete'],
 ]
+
+const cured = steps.find((s) => s.msg.cure && s.expect === 'ok')
+const someoneElse = steps.find((s) => s.signer !== withheld.signer).signer
+const reads = new Map()
+/** Counts the reads of one kind under the current fault, for faults that change only some of them. */
+const nth = (kind) => {
+  reads.set(kind, (reads.get(kind) ?? 0) + 1)
+  return reads.get(kind)
+}
+export function resetFaults() {
+  reads.clear()
+}
 
 /** Applies fault `name` to the recorded answer for `url`; returns the (possibly replaced) response. */
 export function change(name, url, j) {
@@ -236,6 +270,72 @@ export function change(name, url, j) {
     case 'broken debt':
       if (d?.circle?.id === 1) d.debts[0].amount = '200001'
       break
+    case 'reversed header window':
+      if (j.block && nth('block') === 2) j.block.header.height = '5945100'
+      break
+    case 'reversed header window, every attempt':
+      if (j.block && nth('block') % 2 === 0) j.block.header.height = '5945100'
+      break
+    case 'header without time':
+      if (j.block) delete j.block.header.time
+      break
+    case 'bank wrong denomination':
+      if (j.balance) j.balance.denom = 'other'
+      break
+    case 'contradictory code record':
+      if (j.code_info) j.code_info.code_id = '111'
+      break
+    case 'initial admin':
+      if (h) exec(h[0]).admin = someoneElse
+      break
+    case 'initial height':
+      if (h) h[0].height = String(Number(h[0].height) - 1)
+      break
+    case 'initial nonzero code':
+      if (h) h[0].code = 11
+      break
+    case 'initial funds':
+      if (h) exec(h[0]).funds = [{ amount: '18', denom: 'umec' }]
+      break
+    case 'cure fee':
+      if (tx?.txhash === cured.txhash) tx.tx.auth_info.fee.amount[0].amount = '999999'
+      break
+    case 'different contribution':
+      if (d?.circle?.id === 1) d.circle.contribution = '1500000'
+      break
+    case 'different interval':
+      if (d?.circle?.id === 1) d.circle.interval_secs += 60
+      break
+    case 'different quote':
+      if (d?.proposal?.id === 1) d.seats[3].max_funding_risk = '123456'
+      break
+    case 'different proposer':
+      if (d?.proposal?.id === 1) d.proposal.proposer = '0'
+      break
+    case 'later stored expiry':
+      if (d?.proposal?.id === 1) d.proposal.expires += 120
+      break
+    case 'wrong account controller':
+      if (d?.circle?.id === 1) d.circle.seats[3].controller = someoneElse
+      break
+    case 'wrong DID receipt signer':
+      if (tx?.txhash === withheld.txhash) exec(tx).sender = someoneElse
+      break
+    case 'wrong refusal reason':
+      if (tx?.txhash === cap.txhash) tx.raw_log = 'unrelated reason'
+      break
+    case 'missing refusal receipt':
+      if (tx?.txhash === cap.txhash) return down
+      break
+    case 'missing event attributes':
+      if (tx?.txhash === withheld.txhash) delete wasm(tx).attributes
+      break
+    case 'missing error text':
+      if (tx?.txhash === cap.txhash) delete tx.raw_log
+      break
+    case 'malformed balance':
+      if (j.balance) j.balance.amount = '0.5'
+      break
     case 'unknown call in history':
       if (h) {
         const x = structuredClone(h[1])
@@ -253,6 +353,8 @@ export function change(name, url, j) {
 
 /** The recorded answer for `url` with fault `name` applied. */
 export function answer(name, url) {
+  // The recording holds no block bodies; a block's transaction order is answered as unavailable.
+  if (/\/blocks\/\d+$/.test(url)) return { out: down, mutated: true }
   const rec = CACHE[url.replace('page=2&', 'page=1&')]
   if (!rec) return undefined
   const j = JSON.parse(rec.body)
@@ -263,6 +365,7 @@ export function answer(name, url) {
 
 /** A node handler for the browser harness: the recording with one fault, counting what was altered. */
 export function recordedNode(name) {
+  resetFaults()
   let mutated = 0
   const node = (url, req) => {
     if (req.method() !== 'GET') return undefined

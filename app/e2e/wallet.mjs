@@ -22,7 +22,7 @@ function scripted() {
       return { json: { tx_response: { txhash: d.hash, code: 0, raw_log: '' } } }
     }
     if (url.includes('/cosmos/auth/v1beta1/accounts/')) return { delay: ctl.delays.account, json: { account: { '@type': '/cosmos.auth.v1beta1.BaseAccount', account_number: '42', sequence: '7' } } }
-    if (url.includes('/cosmos/bank/v1beta1/balances/') && !url.includes(CONTRACT)) return { json: { balance: { denom: 'umec', amount: ctl.balance } } }
+    if (url.includes('/cosmos/bank/v1beta1/balances/') && !url.includes(CONTRACT)) return { json: { balance: { denom: ctl.balanceDenom ?? 'umec', amount: ctl.balance } } }
     const byHash = /\/cosmos\/tx\/v1beta1\/txs\/([0-9A-F]{64})$/.exec(url)
     const mine = byHash && ctl.sent.find((d) => d.hash === byHash[1])
     if (mine) return receipt(mine, ctl.receipt)
@@ -54,6 +54,8 @@ function receipt(d, mode) {
     resolve: { action: 'resolve', circle: String(body.circle), round: String(body.round), payee: '2', payee_did: 'x', saved: '0', repaid: '0', drawn: '0', credited: '0', savings_only: 'true' },
     withdraw: { action: 'withdraw', did: ADA.did, to: d.sender, amount: '100000' },
   }[action]
+  if (mode === 'wrongcreditor' && attrs) attrs.creditor = '2'
+  if (mode === 'badremaining' && attrs) attrs.remaining = '9000000'
   const events = mode === 'noeffect' ? [] : [{ type: 'wasm', attributes: [{ key: '_contract_address', value: CONTRACT }, ...Object.entries(attrs).map(([key, value]) => ({ key, value }))] }]
   if (action === 'withdraw' && mode !== 'noeffect') events.push({ type: 'transfer', attributes: [{ key: 'recipient', value: d.sender }, { key: 'sender', value: CONTRACT }, { key: 'amount', value: '100000umec' }] })
   return {
@@ -427,6 +429,160 @@ await t.case('R18', 'a wallet that does not control the ME ID can pay the debt o
   expect(ctl.sent[0].sender === BEN.address, `sent by ${ctl.sent[0].sender}`)
   await env.context.close()
 })
+
+/** Signs with the hash step paused, runs `during` while it is paused, then lets the signer continue. */
+async function signWithHashHeld(s, c, during) {
+  await s.keplr({ holdHash: true, hashHeld: false })
+  await c.getByRole('button', { name: 'Sign with Keplr' }).click()
+  await s.page.waitForFunction(() => window.__keplr.hashHeld, null, { timeout: 15000 })
+  await during()
+  await s.page.evaluate(() => {
+    window.__keplr.holdHash = false
+    window.__keplr.releaseHash?.()
+  })
+}
+const pendingCount = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('eranos.pending.v1') ?? '[]').length)
+
+for (const trial of [1, 2, 3]) {
+  await t.case(`L0${trial}`, `trial ${trial}: an account change after approval, while the hash is computed, sends nothing`, async () => {
+    const s = await asAda()
+    const c = await review(s)
+    await signWithHashHeld(s, c, async () => {
+      await s.keplr({ key: BEN.address })
+      await s.page.evaluate(() => window.dispatchEvent(new Event('keplr_keystorechange')))
+      await s.page.getByText(/Signing as .*does not control/).waitFor()
+    })
+    await counts(s, 1, 0)
+    expect((await pendingCount(s.page)) === 0, 'a phantom pending record was left')
+    await s.context.close()
+  })
+}
+
+for (const trial of [1, 2, 3]) {
+  await t.case(`L0${trial + 3}`, `trial ${trial}: leaving for the judges page after approval sends nothing`, async () => {
+    const s = await asAda()
+    const c = await review(s)
+    await signWithHashHeld(s, c, async () => {
+      await s.page.goto(`${ORIGIN}/#/judges`)
+      await s.page.locator('h1').waitFor()
+    })
+    await counts(s, 1, 0)
+    expect((await pendingCount(s.page)) === 0, 'a phantom pending record was left')
+    await s.context.close()
+  })
+}
+
+await t.case('L07', 'switching away and back to the same account (A to B to A) during the hash still sends nothing', async () => {
+  const s = await asAda()
+  const c = await review(s)
+  await signWithHashHeld(s, c, async () => {
+    for (const key of [BEN.address, ADA.address]) {
+      await s.keplr({ key })
+      await s.page.evaluate(() => window.dispatchEvent(new Event('keplr_keystorechange')))
+      await s.page.waitForTimeout(300)
+    }
+  })
+  await counts(s, 1, 0)
+  await s.context.close()
+})
+
+await t.case('L08', 'control: with the hash paused and nothing changed, exactly the reviewed transaction is sent once', async () => {
+  const s = await asAda()
+  const c = await review(s)
+  await signWithHashHeld(s, c, async () => {})
+  await outcome(c).filter({ hasText: /^Sent\./ }).waitFor()
+  const sent = s.ctl.sent
+  expect(sent.length === 1 && sent[0].sender === ADA.address && sent[0].funds[0].amount === '100000' && sent[0].msg.cure.expected_outstanding === '100000' && sent[0].memo === 'eranos', JSON.stringify(sent))
+  await counts(s, 1, 1)
+  await s.context.close()
+})
+
+await t.case('L09', 'a second tab cannot sign the same debt while the first holds the wallet prompt', async () => {
+  const s = await asAda((ctl) => (ctl.receipt = 'pending'))
+  const c = await review(s)
+  await s.keplr({ hold: true })
+  await c.getByRole('button', { name: 'Sign with Keplr' }).click()
+  await s.page.waitForFunction(() => window.__keplr.release)
+  const other = await s.tab()
+  await other.goto(`${ORIGIN}/#/app`)
+  await other.evaluate((a) => (window.__keplr.key = a), ADA.address)
+  await other.getByRole('button', { name: 'Connect Keplr' }).click()
+  const c2 = other.locator('article.sig', { has: other.locator('h4', { hasText: /^Pay Ben the overdue/ }) })
+  await c2.getByRole('button', { name: 'Review' }).click()
+  await c2.getByRole('button', { name: 'Sign with Keplr' }).click()
+  await c2.locator('p[role="status"]').filter({ hasText: /already being signed in another tab/ }).waitFor()
+  expect((await other.evaluate(() => window.__keplr.calls.filter((x) => x.name === 'signDirect').length)) === 0, 'the second tab prompted the wallet')
+  await s.page.evaluate(() => window.__keplr.release())
+  await outcome(c).filter({ hasText: /^Sent\./ }).waitFor()
+  expect(s.seen.posts.length === 1, `${s.seen.posts.length} posts`)
+  await s.context.close()
+})
+
+await t.case('L10', 'a record for the same debt added by another tab during the prompt stops the send', async () => {
+  const s = await asAda()
+  const c = await review(s)
+  await s.keplr({ hold: true })
+  await c.getByRole('button', { name: 'Sign with Keplr' }).click()
+  await s.page.waitForFunction(() => window.__keplr.release)
+  // Another tab's record for the same debt, with a different amount: the obligation, not the amount, decides.
+  await s.page.evaluate(({ payer, contract }) => {
+    const record = { hash: 'E'.repeat(64), key: 'other-tab', chainId: 'mechain_400-1', contract, payer, kind: 'cure', title: 'Pay Ben (other tab)', msg: { cure: { circle: 1, debtor: 0, creditor: 1, expected_outstanding: '50000' } }, funds: '50000', denom: 'umec', at: Date.now() }
+    localStorage.setItem('eranos.pending.v1', JSON.stringify([record]))
+  }, { payer: ADA.address, contract: CONTRACT })
+  await s.page.evaluate(() => window.__keplr.release())
+  await outcome(c).filter({ hasText: /recorded while you were approving/ }).waitFor()
+  await counts(s, 1, 0)
+  await s.context.close()
+})
+
+await t.case('L11', 'storage that refuses the record stops the send: nothing goes out without a way to trace it', async () => {
+  const s = await asAda()
+  const c = await review(s)
+  await s.page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('Storage disabled', 'QuotaExceededError')
+    }
+  })
+  await c.getByRole('button', { name: 'Sign with Keplr' }).click()
+  await outcome(c).filter({ hasText: /would not save the record.*nothing was sent/ }).waitFor()
+  await counts(s, 1, 0)
+  await s.context.close()
+})
+
+await t.case('L12', 'a lost answer reads as possibly sent everywhere: the card and the tracking panel agree', async () => {
+  const s = await asAda((ctl) => ((ctl.post = 'abort'), (ctl.receipt = 'pending')))
+  const c = await review(s)
+  await c.getByRole('button', { name: 'Sign with Keplr' }).click()
+  await outcome(c).filter({ hasText: /may have been sent/ }).waitFor()
+  await s.page.locator('.pending').getByText(/Possibly sent/).waitFor({ timeout: 15000 })
+  expect((await s.page.locator('.pending').getByText(/^Sent\./).count()) === 0, 'the panel claims it was sent')
+  await s.context.close()
+})
+
+await t.case('L13', 'a balance answered in another denomination is not trusted: no prompt', async () => {
+  const s = await asAda()
+  const c = await review(s)
+  s.ctl.balanceDenom = 'other'
+  await c.getByRole('button', { name: 'Sign with Keplr' }).click()
+  await outcome(c).filter({ hasText: /Could not read this wallet's balance/ }).waitFor()
+  await counts(s, 0, 0)
+  await s.context.close()
+})
+
+for (const [id, mode, note] of [
+  ['L14', 'wrongcreditor', /for another debt/],
+  ['L15', 'badremaining', /remaining balance 9000000/],
+]) {
+  await t.case(id, `an included receipt that ${mode === 'wrongcreditor' ? 'credits another creditor' : 'reports an impossible balance'} is held, never "Done"`, async () => {
+    const s = await asAda((ctl) => (ctl.receipt = mode))
+    const c = await review(s)
+    await c.getByRole('button', { name: 'Sign with Keplr' }).click()
+    await s.page.locator('.pending').getByText(note).waitFor({ timeout: 15000 })
+    const text = await s.page.locator('.pending').innerText()
+    expect(!/Done:|undefined/.test(text), text)
+    await s.context.close()
+  })
+}
 
 t.done()
 await browser.close()

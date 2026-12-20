@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChainUnavailable, DEPLOYMENT, allProposals, canon, contractEvents, contractHistory, latestBlock, nodeTx, shortHash, smart, units, type TxResponse } from './chain'
+import { ChainUnavailable, DEPLOYMENT, NETWORK, everyProposal, canon, contractEvents, contractHistory, latestBlock, nodeTx, shortHash, smart, units, type TxResponse } from './chain'
 import { nameOf } from './history'
-import { describe, freeze, type Intent } from './intent'
+import { describe, freeze, obligation, type Intent } from './intent'
 import { SIGNING, activeAccount, connect, hasKeplr, onAccountChange } from './keplr'
 import { parseUnits } from './money'
 import { PendingPanel } from './PendingPanel'
@@ -36,7 +36,7 @@ async function load(address: string): Promise<Loaded> {
   const identity = await smart<IdentityView>({ identity: { address } })
   const [account, proposals, block, settlements] = await Promise.all([
     smart<AccountView>({ account: { did: identity.did } }),
-    allProposals(),
+    everyProposal(),
     latestBlock(),
     contractHistory().then(settlementsOf, () => undefined),
   ])
@@ -437,7 +437,7 @@ export function MemberPage() {
   const owner = member?.name ?? `ME ID …${view?.identity.did.slice(-4) ?? ''}`
   const used = view ? BigInt(view.account.used) : 0n
   const cap = view ? BigInt(view.account.cap) : 1n
-  const inFlight = (a: Action) => !!wallet && pending.some((r) => r.payer === wallet && canon(r.msg) === canon(a.msg))
+  const inFlight = (a: Action) => !!wallet && pending.some((r) => r.obligation === obligation(NETWORK.chainId, DEPLOYMENT.contract, wallet, a.msg))
   const card: Card = { did: view?.identity.did ?? '', owner, wallet, controller, onDone: refresh, onNotice: (text) => setNotice({ address, text }) }
 
   return (

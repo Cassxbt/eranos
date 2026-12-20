@@ -31,19 +31,50 @@ export function isMissing(e: unknown, type: 'Proposal' | 'Circle'): boolean {
   return m.includes(`eranos::state::${type};`) && m.includes('not found')
 }
 
-/** Every proposal in id order, stopping only at a confirmed missing id. Other failures propagate. */
-export async function allProposals(): Promise<ProposalView[]> {
-  const out: ProposalView[] = []
-  for (let id = 1; ; id++) {
-    try {
-      const view = await smart<ProposalView>({ proposal: { id } })
-      if (view.proposal?.id !== id || !Array.isArray(view.proposal.members) || !Array.isArray(view.proposal.approvals)) throw new Malformed(`malformed proposal ${id}`)
-      out.push(view)
-    } catch (e) {
-      if (isMissing(e, 'Proposal')) return out
-      throw e
-    }
+/** The most proposals one check reads; beyond it the list is reported as incomplete, never truncated silently. */
+export const PROPOSAL_LIMIT = 500
+
+async function proposalById(id: number): Promise<ProposalView> {
+  const view = await smart<ProposalView>({ proposal: { id } })
+  if (view.proposal?.id !== id || !Array.isArray(view.proposal.members) || !Array.isArray(view.proposal.approvals) || !Array.isArray(view.seats)) throw new Malformed(`malformed proposal ${id}`)
+  return view
+}
+
+/**
+ * Every proposal, read by ID. `known` is the highest ID the history proposes, when the history is
+ * available: those are read in parallel, then later IDs one by one until one is confirmed missing. An ID
+ * that fails for any other reason is reported as a gap and the scan goes on; it is never taken as the end.
+ */
+export async function allProposals(known = 0): Promise<{ views: ProposalView[]; gaps: { id: number; absent: boolean; error: string }[]; unfinished?: number }> {
+  const views: ProposalView[] = []
+  const gaps: { id: number; absent: boolean; error: string }[] = []
+  const take = (id: number, r: PromiseSettledResult<ProposalView>) => {
+    if (r.status === 'fulfilled') views.push(r.value)
+    else gaps.push({ id, absent: isMissing(r.reason, 'Proposal'), error: String((r.reason as Error)?.message ?? r.reason).slice(0, 160) })
   }
+  const first = Math.min(known, PROPOSAL_LIMIT)
+  for (let start = 1; start <= first; start += 6) {
+    const ids = Array.from({ length: Math.min(6, first - start + 1) }, (_, i) => start + i)
+    const results = await Promise.allSettled(ids.map(proposalById))
+    ids.forEach((id, i) => take(id, results[i]))
+  }
+  // Past the known IDs, three provider failures in a row end the scan without a confirmed end.
+  let failures = 0
+  for (let id = first + 1; ; id++) {
+    if (id > PROPOSAL_LIMIT) throw new Malformed(`more than ${PROPOSAL_LIMIT} proposals, more than this page checks`)
+    const [r] = await Promise.allSettled([proposalById(id)])
+    if (r.status === 'rejected' && isMissing(r.reason, 'Proposal')) return { views, gaps }
+    take(id, r)
+    failures = r.status === 'rejected' ? failures + 1 : 0
+    if (failures === 3) return { views, gaps, unfinished: id - 2 }
+  }
+}
+
+/** Every proposal, for screens that need the complete list: any unreadable ID makes the whole read fail. */
+export async function everyProposal(): Promise<ProposalView[]> {
+  const { views, gaps } = await allProposals()
+  if (gaps.length) throw new ChainUnavailable(`proposal ${gaps[0].id} could not be read (${gaps[0].error})`)
+  return views
 }
 
 /** Each node read gets this long before it is reported as unavailable. */
@@ -90,52 +121,96 @@ export interface TxResponse {
   events: TxEvent[]
   tx: {
     body: { messages: Record<string, unknown>[] }
-    auth_info: { fee: { amount: { denom: string; amount: string }[] } }
+    auth_info: { fee: { amount: { denom: string; amount: string }[]; payer?: string; granter?: string } }
   }
 }
 
 function wellFormed(t: TxResponse | undefined): t is TxResponse {
-  return !!t && typeof t.txhash === 'string' && typeof t.code === 'number' && typeof t.timestamp === 'string' && Array.isArray(t.events) && Array.isArray(t.tx?.body?.messages)
+  return (
+    !!t &&
+    typeof t.txhash === 'string' &&
+    typeof t.code === 'number' &&
+    typeof t.raw_log === 'string' &&
+    typeof t.timestamp === 'string' &&
+    Number.isFinite(Date.parse(t.timestamp)) &&
+    /^\d+$/.test(String(t.height)) &&
+    Array.isArray(t.events) &&
+    t.events.every((e) => typeof e?.type === 'string' && Array.isArray(e.attributes)) &&
+    Array.isArray(t.tx?.body?.messages) &&
+    Array.isArray(t.tx?.auth_info?.fee?.amount)
+  )
+}
+
+/** One uncached read of a receipt by hash: for transactions whose inclusion is still being awaited. */
+export async function readReceipt(hash: string): Promise<TxResponse> {
+  const r = await get<{ tx_response?: TxResponse }>(`/cosmos/tx/v1beta1/txs/${hash}`)
+  if (!wellFormed(r?.tx_response)) throw new Malformed(`malformed receipt for ${hash.slice(0, 8)}`)
+  return r.tx_response
 }
 
 const receipts = new Map<string, Promise<TxResponse>>()
 
 /**
- * A receipt by hash. Included receipts never change, so one read per hash is shared by every screen;
- * a failed read is forgotten so it can be retried.
+ * A recorded receipt by hash. Each hash is read once per check and every screen shares that one result,
+ * a failure included, so two screens can never disagree about the same receipt and a hung read costs one
+ * timeout, not two. `forgetReceipts` starts a fresh check.
  */
 export function txByHash(hash: string): Promise<TxResponse> {
   const known = receipts.get(hash)
   if (known) return known
-  const read = get<{ tx_response?: TxResponse }>(`/cosmos/tx/v1beta1/txs/${hash}`).then((r) => {
-    if (!wellFormed(r?.tx_response)) throw new Malformed(`malformed receipt for ${hash.slice(0, 8)}`)
-    return r.tx_response
-  })
+  const read = readReceipt(hash)
+  read.catch(() => undefined)
   receipts.set(hash, read)
-  read.catch(() => receipts.delete(hash))
   return read
 }
 
 /** Drops every remembered receipt, for an explicit fresh check. */
 export function forgetReceipts() {
   receipts.clear()
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('eranos-recheck'))
+}
+
+/** Subscribes to explicit fresh checks, so every screen showing a receipt reads it again. */
+export function onRecheck(listener: () => void): () => void {
+  window.addEventListener('eranos-recheck', listener)
+  return () => window.removeEventListener('eranos-recheck', listener)
+}
+
+const PAGE = 100
+/** The most indexed transactions one check reads; beyond it the history is reported as incomplete, never truncated silently. */
+export const HISTORY_LIMIT = 5_000
+const historyPage = (page: number) =>
+  `/cosmos/tx/v1beta1/txs?events=${encodeURIComponent(`wasm._contract_address='${DEPLOYMENT.contract}'`)}&order_by=ORDER_BY_ASC&pagination.count_total=true&page=${page}&limit=${PAGE}`
+
+/** The indexed transaction count alone, to confirm nothing landed while state was being read. */
+export async function historyTotal(): Promise<number> {
+  const r = await get<{ total: string }>(historyPage(1))
+  const total = Number(r?.total)
+  if (!Number.isInteger(total) || total < 0) throw new Malformed('malformed history page')
+  return total
 }
 
 /** Every successful transaction that emitted an event from our contract, oldest first. */
 export async function contractHistory(): Promise<{ txs: TxResponse[]; total: number }> {
-  const filter = encodeURIComponent(`wasm._contract_address='${DEPLOYMENT.contract}'`)
   const txs: TxResponse[] = []
+  const seen = new Set<string>()
   let total = 0
   for (let page = 1; ; page++) {
-    const r = await get<{ tx_responses: TxResponse[]; total: string }>(
-      `/cosmos/tx/v1beta1/txs?events=${filter}&order_by=ORDER_BY_ASC&pagination.count_total=true&page=${page}&limit=100`,
-    )
-    total = Number(r.total)
-    if (!Number.isInteger(total) || (r.tx_responses !== undefined && !Array.isArray(r.tx_responses))) throw new Malformed('malformed history page')
+    const r = await get<{ tx_responses: TxResponse[]; total: string }>(historyPage(page))
+    const reported = Number(r?.total)
+    if (!Number.isInteger(reported) || reported < 0 || (r.tx_responses !== undefined && !Array.isArray(r.tx_responses))) throw new Malformed('malformed history page')
+    if (page > 1 && reported !== total) throw new Malformed(`the history total changed from ${total} to ${reported} between pages`)
+    total = reported
+    if (total > HISTORY_LIMIT) throw new Malformed(`${total} indexed transactions, more than this page checks (${HISTORY_LIMIT})`)
     if (r.tx_responses?.some((t) => !wellFormed(t))) throw new Malformed(`malformed transaction on history page ${page}`)
+    for (const t of r.tx_responses ?? []) {
+      // A page that repeats what came before cannot make progress; repeated entries are left for the verifier to report.
+      if (seen.has(t.txhash) && page > 1 && r.tx_responses!.every((x) => seen.has(x.txhash))) throw new Malformed(`history page ${page} repeats earlier transactions`)
+      seen.add(t.txhash)
+    }
     txs.push(...(r.tx_responses ?? []))
     // An empty page before the reported total is a gap, which the verifier reports as incomplete.
-    if (!r.tx_responses?.length || txs.length >= total) break
+    if (!r.tx_responses?.length || txs.length >= total || page >= Math.ceil(total / PAGE)) break
   }
   return { txs, total }
 }
@@ -145,8 +220,21 @@ export async function latestBlock(): Promise<{ height: number; time: string; cha
     '/cosmos/base/tendermint/v1beta1/blocks/latest',
   )
   const h = r?.block?.header
-  if (!h || !Number.isInteger(Number(h.height)) || typeof h.chain_id !== 'string') throw new Malformed('malformed block header')
+  if (!h || !/^[1-9]\d*$/.test(String(h.height)) || typeof h.chain_id !== 'string' || !h.chain_id || typeof h.time !== 'string' || !Number.isFinite(Date.parse(h.time))) throw new Malformed('malformed block header')
   return { height: Number(h.height), time: h.time, chainId: h.chain_id }
+}
+
+/** Every transaction hash in a block, in the block's own order. */
+export async function blockTxHashes(height: number): Promise<string[]> {
+  const r = await get<{ block?: { header?: { height?: string }; data?: { txs?: string[] } } }>(`/cosmos/base/tendermint/v1beta1/blocks/${height}`)
+  const txs = r?.block?.data?.txs
+  if (String(r?.block?.header?.height) !== String(height) || !Array.isArray(txs) || txs.some((t) => typeof t !== 'string')) throw new Malformed(`malformed block ${height}`)
+  return Promise.all(
+    txs.map(async (b64) => {
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))))
+      return [...digest].map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase()
+    }),
+  )
 }
 
 /** The instance's metadata as the node reports it. */
@@ -158,19 +246,20 @@ export async function contractInfo(): Promise<{ address: string; code_id: string
 }
 
 /** The advertised checksum and the SHA-256 of the code bytes the node actually serves. */
-export async function codeInfo(codeId: number): Promise<{ dataHash: string; bytesHash: string }> {
-  const r = await get<{ code_info?: { data_hash: string }; data?: string }>(`/cosmwasm/wasm/v1/code/${codeId}`)
-  if (typeof r?.code_info?.data_hash !== 'string' || typeof r.data !== 'string') throw new Malformed('malformed code record')
+export async function codeInfo(codeId: number): Promise<{ codeId: string; dataHash: string; bytesHash: string }> {
+  const r = await get<{ code_info?: { code_id: string; data_hash: string }; data?: string }>(`/cosmwasm/wasm/v1/code/${codeId}`)
+  if (typeof r?.code_info?.data_hash !== 'string' || typeof r.code_info.code_id !== 'string' || typeof r.data !== 'string') throw new Malformed('malformed code record')
   const bytes = Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0))
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
-  return { dataHash: r.code_info.data_hash.toLowerCase(), bytesHash: [...digest].map((b) => b.toString(16).padStart(2, '0')).join('') }
+  return { codeId: r.code_info.code_id, dataHash: r.code_info.data_hash.toLowerCase(), bytesHash: [...digest].map((b) => b.toString(16).padStart(2, '0')).join('') }
 }
 
 export async function balance(address: string): Promise<bigint> {
-  const r = await get<{ balance: { amount: string } }>(
+  const r = await get<{ balance?: { denom?: string; amount?: string } }>(
     `/cosmos/bank/v1beta1/balances/${address}/by_denom?denom=${NETWORK.denom}`,
   )
-  return BigInt(r.balance.amount)
+  if (r?.balance?.denom !== NETWORK.denom || !/^\d+$/.test(r.balance.amount ?? '')) throw new Malformed(`malformed balance: expected a whole amount of ${NETWORK.denom}`)
+  return BigInt(r.balance.amount!)
 }
 
 
@@ -189,7 +278,7 @@ export function canon(v: unknown): string {
 /** Each wasm event emitted by `contract` in a transaction, kept separate, without the address key. */
 export function contractEvents(tx: TxResponse, contract: string): Record<string, string>[] {
   return tx.events
-    .filter((e) => e.type === 'wasm' && e.attributes.some((a) => a.key === '_contract_address' && a.value === contract))
+    .filter((e) => e.type === 'wasm' && Array.isArray(e.attributes) && e.attributes.some((a) => a.key === '_contract_address' && a.value === contract))
     .map((e) => Object.fromEntries(e.attributes.filter((a) => a.key !== '_contract_address').map((a) => [a.key, a.value])))
 }
 
@@ -208,9 +297,9 @@ export function attachedFunds(tx: TxResponse): bigint {
 export function contractSends(tx: TxResponse): { to: string; amount: bigint }[] {
   const out: { to: string; amount: bigint }[] = []
   for (const event of tx.events) {
-    if (event.type !== 'transfer') continue
+    if (event.type !== 'transfer' || !Array.isArray(event.attributes)) continue
     const a = Object.fromEntries(event.attributes.map((x) => [x.key, x.value]))
-    if (a.sender === DEPLOYMENT.contract && a.amount?.endsWith(NETWORK.denom)) {
+    if (a.sender === DEPLOYMENT.contract && /^\d+$/.test(a.amount?.slice(0, -NETWORK.denom.length) ?? '') && a.amount.endsWith(NETWORK.denom)) {
       out.push({ to: a.recipient, amount: BigInt(a.amount.slice(0, -NETWORK.denom.length)) })
     }
   }

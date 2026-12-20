@@ -150,7 +150,7 @@ export function Decision({ onTryLimit }: { onTryLimit: () => void }) {
             <button className="more" aria-expanded={open} aria-controls={`${id}-receipt`} onClick={() => setOpen((o) => !o)}>
               {open ? 'Hide receipt' : 'View receipt'}
             </button>
-            <button className="more" onClick={onTryLimit}>
+            <button className="more more-limit" onClick={onTryLimit}>
               Try a limit
             </button>
           </div>

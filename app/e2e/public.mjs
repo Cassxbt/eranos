@@ -173,6 +173,18 @@ await t.case('R36', 'no horizontal overflow on every route at 320, 390, 768, 128
   }
 })
 
+await t.case('R36b', 'no horizontal overflow at 2x CSS zoom on a 1,350 px viewport, every route', async () => {
+  const { page, context } = await open(browser, { viewport: { width: 1350, height: 900 } })
+  for (const route of ['#/', '#/app', '#/proof', '#/judges']) {
+    await page.goto(`${ORIGIN}/${route}`)
+    await page.evaluate(() => (document.documentElement.style.zoom = '2'))
+    await page.waitForTimeout(1500)
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(over <= 0, `${route} at 2x zoom overflows by ${over}px`)
+  }
+  await context.close()
+})
+
 await t.case('R29', 'replay and receipt within the first screen at 1280×720, 390×844 and 320×640', async () => {
   for (const [width, height] of [
     [1280, 720],

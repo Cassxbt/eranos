@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { DEPLOYMENT, NETWORK, explorerTx, forgetReceipts, nodeTx, shortHash } from './chain'
 import { PINNED, RECORDED, loadInputs, receiptsFor } from './proof-load'
-import { GROUPS, TAMPERS, tamper, verify, type Check, type Inputs, type Result, type Status, type Tamper } from './verify'
+import { GROUPS, TAMPERS, judgeReceipt, tamper, verify, type Check, type Inputs, type Result, type Status, type Tamper } from './verify'
 
 const WORD: Record<Status, string> = { pass: 'Verified', mismatch: 'Mismatch', incomplete: 'Incomplete' }
 const SYMBOL: Record<Status, string> = { pass: '✓', mismatch: '✗', incomplete: '?' }
@@ -82,11 +82,12 @@ function Decisive({ inputs }: { inputs: Pick<Inputs, 'receipts'> }) {
     <ol className="story">
       {RECORDED.filter((s) => s.key).map((s) => {
         const r = inputs.receipts[s.txhash]
-        const status: Status = !r ? 'incomplete' : !r.ok ? 'incomplete' : (r.value.code !== 0) === (s.expect === 'refused') ? 'pass' : 'mismatch'
+        const judged = r ? judgeReceipt(s, r, PINNED) : undefined
+        const status: Status = judged?.status ?? 'incomplete'
         return (
           <li key={s.txhash} className="story-key">
             <span className="story-label">{s.label}</span>
-            <Chip status={status}>{!r ? 'reading' : !r.ok ? 'unavailable' : r.value.code !== 0 ? 'refused on chain' : 'included'}</Chip>
+            <Chip status={status}>{!r ? 'reading' : !r.ok ? 'unavailable' : status === 'pass' ? (s.expect === 'refused' ? 'refused as recorded' : 'matches the recording') : 'differs from the recording'}</Chip>
             <Receipt hash={s.txhash} />
             {r?.ok && <span className="small dim">block {Number(r.value.height).toLocaleString()}</span>}
           </li>

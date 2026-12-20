@@ -73,4 +73,52 @@ describe('reconcile', () => {
     tx.events = tx.events.filter((e) => e.type !== 'transfer')
     expect(reconcile(intentOf(withdraw), withdraw.txhash, tx).state).toBe('unreconciled')
   })
+
+  it('a code-zero receipt that clears another obligation, or an impossible balance, is never "Done"', () => {
+    const attr = (tx: TxResponse, key: string) => tx.events.find((e) => e.type === 'wasm')!.attributes.find((a) => a.key === key)!
+    const variants: [string, (tx: TxResponse) => void, RegExp][] = [
+      ['wrong creditor', (tx) => (attr(tx, 'creditor').value = '2'), /for another debt/],
+      ['wrong debtor', (tx) => (attr(tx, 'debtor').value = '3'), /for another debt/],
+      ['another payer', (tx) => (attr(tx, 'payer').value = withdraw.signer), /from another payer/],
+      ['missing remaining', (tx) => (tx.events.find((e) => e.type === 'wasm')!.attributes = tx.events.find((e) => e.type === 'wasm')!.attributes.filter((a) => a.key !== 'remaining')), /remaining balance is missing/],
+      ['impossible remaining', (tx) => (attr(tx, 'remaining').value = '9000000'), /remaining balance 9000000; expected 100000/],
+      ['garbage amount', (tx) => (attr(tx, 'amount').value = '1e5'), /recorded 1e5 umec, not 100000/],
+    ]
+    for (const [name, change, note] of variants) {
+      const tx = receipt(cure.txhash)
+      change(tx)
+      const r = reconcile(intentOf(cure), cure.txhash, tx)
+      expect(r.state, name).toBe('unreconciled')
+      expect(r.note, name).toMatch(note)
+      expect(r.note, name).not.toMatch(/undefined/)
+    }
+  })
+
+  it('a settlement whose parts do not add up is not reconciled', () => {
+    const tx = receipt(withheld.txhash)
+    tx.events.find((e) => e.type === 'wasm')!.attributes.find((a) => a.key === 'credited')!.value = '1'
+    expect(reconcile(intentOf(withheld), withheld.txhash, tx)).toMatchObject({ state: 'unreconciled', note: 'included, but with a settlement that does not add up' })
+  })
+
+  it('a refusal without a reason still reads as refused, with its code', () => {
+    const tx = receipt(cure.txhash)
+    tx.code = 5
+    tx.raw_log = ''
+    expect(reconcile(intentOf(cure), cure.txhash, tx)).toEqual({ state: 'failed', note: 'code 5, no reason given' })
+  })
+})
+
+describe('exact account numbers', () => {
+  it('keeps every digit and refuses lossy or malformed values', async () => {
+    const { exactInteger } = await import('../src/signer')
+    expect(exactInteger('9007199254740993')).toBe(9007199254740993n)
+    expect(exactInteger(9007199254740993n)).toBe(9007199254740993n)
+    expect(exactInteger({ toString: () => '42' })).toBe(42n)
+    expect(exactInteger(42)).toBe(42n)
+    expect(exactInteger(2 ** 53 + 2)).toBeUndefined()
+    expect(exactInteger({ low: 42, high: 0, unsigned: true })).toBeUndefined()
+    expect(exactInteger('-1')).toBeUndefined()
+    expect(exactInteger('1e3')).toBeUndefined()
+    expect(exactInteger(undefined)).toBeUndefined()
+  })
 })

@@ -1142,7 +1142,7 @@ main {
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   margin: 8px 0 18px;
@@ -1150,6 +1150,8 @@ main {
 
 .stats .stat {
   padding: 16px 16px 16px 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .stats .stat + .stat {
@@ -1616,7 +1618,7 @@ button.link:hover {
     border-bottom: 1px solid var(--line);
   }
   .stats {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .stats .stat:nth-child(3) {
     padding-left: 0;
@@ -2699,5 +2701,12 @@ main:focus {
   .rubric td {
     padding: 3px 0;
     border: 0;
+  }
+}
+
+/* On phones the navigation already offers "Try a limit"; the opening keeps replay and receipt side by side. */
+@media (max-width: 550px) {
+  .actions .more-limit {
+    display: none;
   }
 }

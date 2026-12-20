@@ -8,14 +8,13 @@
  * the broadcast, so a lost response is reported as unknown with a hash to check, never as "not sent".
  */
 import { fromBase64, toBase64, toHex, toUtf8 } from '@cosmjs/encoding'
-import { makeSignDoc } from '@cosmjs/proto-signing'
 import { MsgExecuteContract } from 'cosmjs-types/cosmwasm/wasm/v1/tx'
 import { SignMode } from 'cosmjs-types/cosmos/tx/signing/v1beta1/signing'
 import { AuthInfo, TxBody, TxRaw } from 'cosmjs-types/cosmos/tx/v1beta1/tx'
 import { NETWORK, balance, latestBlock, smart, units } from './chain'
 import type { Intent } from './intent'
-import type { SignDoc } from './keplr'
-import { addPending, removePending } from './pending'
+import type { SignDoc, SignedDoc } from './keplr'
+import { StorageUnavailable, addPending, markAccepted, pendingFor, removePending } from './pending'
 import type { IdentityView } from './types'
 
 /** Stopped before any wallet prompt. Nothing was signed. */
@@ -35,12 +34,23 @@ export class Unknown extends Error {
   }
 }
 
+/** An exact unsigned integer from a decimal string, bigint, safe number or Long; undefined for anything else. */
+export function exactInteger(v: unknown): bigint | undefined {
+  if (typeof v === 'number' && !Number.isSafeInteger(v)) return undefined
+  if (v === null || v === undefined) return undefined
+  const text = String(v)
+  return /^\d+$/.test(text) ? BigInt(text) : undefined
+}
+
 async function account(address: string): Promise<{ accountNumber: bigint; sequence: bigint }> {
   const r = await fetch(`${NETWORK.lcd}/cosmos/auth/v1beta1/accounts/${address}`)
   if (!r.ok) throw new Stopped('This wallet has no account on ME Hub testnet yet. Nothing was signed.')
   const { account } = await r.json()
-  const base = account.base_account ?? account
-  return { accountNumber: BigInt(base.account_number), sequence: BigInt(base.sequence ?? 0) }
+  const base = account?.base_account ?? account
+  const accountNumber = exactInteger(base?.account_number)
+  const sequence = exactInteger(base?.sequence ?? '0')
+  if (accountNumber === undefined || sequence === undefined) throw new Stopped('The node returned an unreadable account number or sequence, so the wallet was not asked to sign.')
+  return { accountNumber, sequence }
 }
 
 /** Protobuf for ethermint.crypto.v1.ethsecp256k1.PubKey { bytes key = 1 }. */
@@ -76,9 +86,23 @@ async function preflight(intent: Intent): Promise<void> {
   }
 }
 
-export async function send(intent: Intent, current: () => boolean): Promise<string> {
+/** Runs `work` holding this tab's exclusive claim on `name` across every tab of this site, or stops if another tab holds it. */
+async function exclusively<T>(name: string, work: () => Promise<T>): Promise<T> {
+  if (!navigator.locks) throw new Stopped('This browser cannot keep two tabs from sending the same payment, so it was not asked to sign.')
+  return navigator.locks.request(name, { ifAvailable: true }, async (lock) => {
+    if (!lock) throw new Stopped('This action is already being signed in another tab. Nothing was signed here.')
+    return work()
+  })
+}
+
+export function send(intent: Intent, current: () => boolean): Promise<string> {
+  return exclusively(`eranos:${intent.obligation}`, () => signAndSend(intent, current))
+}
+
+async function signAndSend(intent: Intent, current: () => boolean): Promise<string> {
   const keplr = window.keplr
   if (!keplr) throw new Stopped('Keplr is not installed in this browser.')
+  if (pendingFor(intent.obligation)) throw new Stopped('A transaction for this is already waiting for its receipt. Check it before sending another. Nothing was signed.')
   const active = async () => (await keplr.getKey(NETWORK.chainId)).bech32Address
   const stillHere = async () => current() && (await active()) === intent.payer
   if (!(await stillHere())) throw new Stopped('The wallet or the view changed. Nothing was signed.')
@@ -107,11 +131,10 @@ export async function send(intent: Intent, current: () => boolean): Promise<stri
       fee: { amount: [{ denom: intent.denom, amount: intent.fee.toString() }], gasLimit: intent.gas },
     }),
   ).finish()
-  const doc = makeSignDoc(bodyBytes, authInfoBytes, intent.chainId, Number(acct.accountNumber))
-  // The wallet gets its own copies; the comparison below uses ours, so a document changed in place is still caught.
-  const reviewed: SignDoc = { bodyBytes: bodyBytes.slice(), authInfoBytes: authInfoBytes.slice(), chainId: intent.chainId, accountNumber: BigInt(doc.accountNumber) }
+  // Our copy is what we compare against and broadcast; the wallet only ever gets copies of it.
+  const reviewed: SignDoc = { bodyBytes: bodyBytes.slice(), authInfoBytes: authInfoBytes.slice(), chainId: intent.chainId, accountNumber: acct.accountNumber }
 
-  let signed: SignDoc
+  let signed: SignedDoc
   let signature: string
   try {
     const r = await keplr.signDirect(intent.chainId, intent.payer, { ...reviewed, bodyBytes: bodyBytes.slice(), authInfoBytes: authInfoBytes.slice() }, { preferNoSetFee: true, preferNoSetMemo: true })
@@ -120,33 +143,74 @@ export async function send(intent: Intent, current: () => boolean): Promise<stri
   } catch (e) {
     throw new Canceled(`Not signed: ${(e as Error).message}.`)
   }
-  if (!same(signed.bodyBytes, reviewed.bodyBytes) || !same(signed.authInfoBytes, reviewed.authInfoBytes) || signed.chainId !== reviewed.chainId || BigInt(signed.accountNumber) !== reviewed.accountNumber) {
-    throw new Discarded('Keplr returned a different transaction from the one you reviewed (message, fee, memo, network or account). It was not broadcast.')
-  }
-  if (!(await stillHere())) throw new Discarded('The wallet or the view changed while the approval was open. The signature was discarded and nothing was sent.')
+  const changed = differences(reviewed, signed)
+  if (changed.length) throw new Discarded(`Keplr returned a different transaction from the one you reviewed (${changed.join(', ')}). It was not broadcast.`)
 
   const txBytes = TxRaw.encode(TxRaw.fromPartial({ bodyBytes: reviewed.bodyBytes, authInfoBytes: reviewed.authInfoBytes, signatures: [fromBase64(signature)] })).finish()
   const hash = await sha256(txBytes)
-  addPending(intent, hash)
+  if (!(await stillHere())) throw new Discarded('The wallet or the view changed while the approval was open. The signature was discarded and nothing was sent.')
+
+  // From here to the broadcast there is no await: the view, the pending check, the record and the send happen in one turn.
+  if (!current()) throw new Discarded('The view changed before sending. The signature was discarded and nothing was sent.')
+  if (pendingFor(intent.obligation)) throw new Discarded('Another transaction for this was recorded while you were approving. The signature was discarded and nothing was sent.')
+  try {
+    addPending(intent, hash)
+  } catch (e) {
+    if (e instanceof StorageUnavailable) throw new Discarded(`${e.message} Without it a lost answer could not be traced, so the signature was discarded and nothing was sent.`)
+    throw e
+  }
+  const posting = fetch(`${NETWORK.lcd}/cosmos/tx/v1beta1/txs`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tx_bytes: toBase64(txBytes), mode: 'BROADCAST_MODE_SYNC' }),
+  })
 
   let response: { tx_response?: { txhash?: string; code?: number; raw_log?: string } }
   try {
-    const r = await fetch(`${NETWORK.lcd}/cosmos/tx/v1beta1/txs`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tx_bytes: toBase64(txBytes), mode: 'BROADCAST_MODE_SYNC' }),
-    })
+    const r = await posting
     if (!r.ok) throw new Error(`HTTP ${r.status}`)
     response = await r.json()
   } catch (e) {
     throw new Unknown(`The node's answer was lost (${(e as Error).message}). The transaction may have been sent.`, hash)
   }
-  const tx = response.tx_response
+  const tx = response?.tx_response
   if (!tx || typeof tx.code !== 'number') throw new Unknown('The node answered without a transaction result. It may have been sent.', hash)
-  if (tx.txhash?.toUpperCase() !== hash) throw new Unknown(`The node reported hash ${tx.txhash ?? 'none'} instead of ${hash}. Check the expected hash before doing anything else.`, hash)
+  if (typeof tx.txhash !== 'string' || tx.txhash.toUpperCase() !== hash) throw new Unknown(`The node reported hash ${tx.txhash ?? 'none'} instead of ${hash}. Check the expected hash before doing anything else.`, hash)
   if (tx.code !== 0) {
-    removePending(hash)
-    throw new Rejected(`Rejected before inclusion, so nothing moved and no fee was taken: ${tx.raw_log}`)
+    try {
+      removePending(hash)
+    } catch {
+      // The record stays, and is resolved by its receipt lookup.
+    }
+    throw new Rejected(`Rejected before inclusion, so nothing moved and no fee was taken: ${tx.raw_log ?? `code ${tx.code}`}`)
   }
+  markAccepted(hash)
   return hash
+}
+
+/** Which reviewed fields the wallet's returned document changed; empty when it is byte-for-byte the reviewed one. */
+function differences(reviewed: SignDoc, signed: SignedDoc): string[] {
+  const out: string[] = []
+  if (!(signed?.bodyBytes instanceof Uint8Array) || !same(signed.bodyBytes, reviewed.bodyBytes)) out.push('message or memo')
+  if (!(signed?.authInfoBytes instanceof Uint8Array) || !same(signed.authInfoBytes, reviewed.authInfoBytes)) {
+    out.push(authInfoChange(reviewed.authInfoBytes, signed?.authInfoBytes))
+  }
+  if (signed?.chainId !== reviewed.chainId) out.push('network')
+  if (exactInteger(signed?.accountNumber) !== reviewed.accountNumber) out.push('account number')
+  return out
+}
+
+/** Names what changed in the fee and signer section, so a compatibility difference can be diagnosed without broadcasting. */
+function authInfoChange(ours: Uint8Array, theirs: unknown): string {
+  if (!(theirs instanceof Uint8Array)) return 'fee and signer section missing'
+  try {
+    const a = AuthInfo.decode(ours)
+    const b = AuthInfo.decode(theirs)
+    const parts: string[] = []
+    if (JSON.stringify(AuthInfo.toJSON(a).fee) !== JSON.stringify(AuthInfo.toJSON(b).fee)) parts.push('fee')
+    if (JSON.stringify(AuthInfo.toJSON(a).signerInfos) !== JSON.stringify(AuthInfo.toJSON(b).signerInfos)) parts.push('signer, key or sequence')
+    return parts.length ? parts.join(' and ') : 'fee and signer section re-encoded with the same values'
+  } catch {
+    return 'fee and signer section unreadable'
+  }
 }

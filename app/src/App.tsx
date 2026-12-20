@@ -102,8 +102,17 @@ export default function App() {
         </span>
         <span className="mono">
           <NodeStatus /> · code {DEPLOYMENT.codeId} · times in UTC ·{' '}
+          fonts under the SIL Open Font License:{' '}
           <a href="/fonts/instrumentserif-OFL.txt" target="_blank" rel="noreferrer">
-            font licenses
+            Instrument Serif
+          </a>
+          ,{' '}
+          <a href="/fonts/ibmplexsans-OFL.txt" target="_blank" rel="noreferrer">
+            IBM Plex Sans
+          </a>
+          ,{' '}
+          <a href="/fonts/ibmplexmono-OFL.txt" target="_blank" rel="noreferrer">
+            IBM Plex Mono
           </a>
         </span>
       </footer>

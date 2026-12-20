@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { explorerTx, nodeTx, shortHash, txByHash } from './chain'
+import { explorerTx, nodeTx, readReceipt, shortHash } from './chain'
 import { reconcile, type Outcome } from './intent'
 import { onPendingChange, readPending, removePending, type PendingRecord } from './pending'
 
@@ -28,7 +28,7 @@ export function PendingPanel({ payer, onSettled }: { payer: string; onSettled: (
       if (!readPending().some((x) => x.hash === r.hash)) return
       let tx
       try {
-        tx = await txByHash(r.hash)
+        tx = await readReceipt(r.hash)
       } catch {
         setStatus((s) => ({ ...s, [r.hash]: { state: 'waiting' } }))
         continue
@@ -67,8 +67,8 @@ export function PendingPanel({ payer, onSettled }: { payer: string; onSettled: (
             <li key={r.hash} className={`pending-row pending-${s.state}`}>
               <strong>{r.title}</strong>
               <span>
-                {s.state === 'checking' && 'Sent. Waiting for the receipt…'}
-                {s.state === 'waiting' && 'Sent. Not indexed yet…'}
+                {s.state === 'checking' && (r.delivery === 'accepted' ? 'Sent. Waiting for the receipt…' : 'Possibly sent: the node never confirmed it. Looking for its receipt…')}
+                {s.state === 'waiting' && (r.delivery === 'accepted' ? 'Sent. Not indexed yet…' : 'Possibly sent: no receipt yet for the expected hash…')}
                 {s.state === 'unknown' && 'Outcome unknown: no receipt yet for the expected hash. Do not send it again until this is checked.'}
                 {s.state === 'unreconciled' && `Included, but not confirmed as the reviewed action: ${s.note}. It stays held here until you have checked it.`}
               </span>

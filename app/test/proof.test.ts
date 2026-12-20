@@ -50,7 +50,7 @@ describe('proof verdict on the recorded node', () => {
     expect(await reason('receipt height')).toMatch(/block 12345, recorded 5945237/)
     expect(await reason('receipt code')).toMatch(/refused with code 11, recorded code 5/)
     expect(await reason('receipt source')).toMatch(/0 events from this contract/)
-    expect(await reason('expired agreement')).toMatch(/after the proposal expired/)
+    expect(await reason('expired agreement')).toMatch(/proposal 1 proposer and expiry: stored proposer \S+ and expiry 1; history gives/)
     expect(await reason('wrong stored approval')).toMatch(/stored \[false, true, true, true, true\]/)
     expect(await reason('wrong custody breakdown')).toMatch(/contract books vs replay: saved 0 \(replay 7600000\)/)
     expect(await reason('wrong ledger availability')).toMatch(/available 1000000/)

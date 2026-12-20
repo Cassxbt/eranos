@@ -48,8 +48,20 @@ export function decodeBroadcast(body) {
 
 /** The fake extension, installed before any page script runs. Its behaviour is switched from the test. */
 const KEPLR = `(() => {
-  const state = { calls: [], key: null, mode: 'ok', hold: null, release: null, onSign: null }
+  const state = { calls: [], key: null, mode: 'ok', hold: null, release: null, onSign: null, holdHash: false, hashHeld: false, releaseHash: null }
   window.__keplr = state
+  // Lets a test pause the signer right after it computes the transaction hash, before it decides to send.
+  const digest = crypto.subtle.digest.bind(crypto.subtle)
+  crypto.subtle.digest = async (alg, data) => {
+    const out = await digest(alg, data)
+    if (state.holdHash) {
+      state.hashHeld = true
+      await new Promise((r) => (state.releaseHash = r))
+    }
+    return out
+  }
+  // Keplr's provider hands the account number back as a Long: an object whose toString gives the digits.
+  const long = (v) => ({ low: Number(BigInt.asUintN(32, BigInt(v))), high: 0, unsigned: false, toString: () => String(v) })
   const hexToBytes = (h) => new Uint8Array(h.match(/../g).map((x) => parseInt(x, 16)))
   const log = (name, args) => state.calls.push({ name, at: Date.now(), args })
   window.keplr = {
@@ -61,11 +73,11 @@ const KEPLR = `(() => {
       if (state.onSign) state.onSign()
       if (state.hold) await new Promise((r) => (state.release = r))
       if (state.mode === 'reject') throw new Error('Request rejected')
-      const signed = { bodyBytes: doc.bodyBytes.slice(), authInfoBytes: doc.authInfoBytes.slice(), chainId: doc.chainId, accountNumber: doc.accountNumber }
+      const signed = { bodyBytes: doc.bodyBytes.slice(), authInfoBytes: doc.authInfoBytes.slice(), chainId: doc.chainId, accountNumber: long(doc.accountNumber.toString()) }
       if (state.mode === 'fee') signed.authInfoBytes[signed.authInfoBytes.length - 3] ^= 1
       if (state.mode === 'body') signed.bodyBytes[signed.bodyBytes.length - 2] ^= 1
       if (state.mode === 'chain') signed.chainId = 'other_1-1'
-      if (state.mode === 'account') signed.accountNumber = doc.accountNumber + 1n
+      if (state.mode === 'account') signed.accountNumber = long((BigInt(doc.accountNumber.toString()) + 1n).toString())
       if (state.mode === 'mutate') {
         doc.bodyBytes[doc.bodyBytes.length - 2] ^= 1
         return { signed: doc, signature: { signature: btoa(String.fromCharCode(...new Uint8Array(64))) } }
@@ -81,33 +93,38 @@ const KEPLR = `(() => {
  */
 export async function open(browser, { build = 'dist', node, keplr = false, reducedMotion = 'no-preference', viewport = { width: 1280, height: 800 }, video, blockFonts = false } = {}) {
   const context = await browser.newContext({ viewport, reducedMotion, ...(video ? { recordVideo: { dir: video, size: viewport } } : {}) })
-  const page = await context.newPage()
   const seen = { posts: [], gets: [], blocked: [], errors: [] }
-  page.on('pageerror', (e) => seen.errors.push(e.message))
-  if (keplr) await page.addInitScript(KEPLR)
-  await page.route('**/*', async (route) => {
-    const req = route.request()
-    const url = req.url()
-    if (url.startsWith(ORIGIN + '/')) {
-      const path = new URL(url).pathname
-      if (blockFonts && path.startsWith('/fonts/')) return route.abort()
-      const file = join(ROOT, build, path === '/' ? 'index.html' : path)
-      if (!existsSync(file)) return route.fulfill({ status: 404, body: 'not found' })
-      return route.fulfill({ status: 200, path: file, headers: { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' } })
-    }
-    if (url.startsWith(LCD + '/')) {
-      if (req.method() === 'POST') seen.posts.push({ url, body: req.postData() })
-      else seen.gets.push(url)
-      const answer = (await node?.(url, req)) ?? (req.method() === 'GET' ? recorded(url.replace('page=2&', 'page=1&')) : undefined)
-      if (!answer) return route.fulfill({ status: 404, body: '{"code":5,"message":"not recorded"}' })
-      if (answer.abort) return route.abort()
-      if (answer.delay) await new Promise((r) => setTimeout(r, answer.delay))
-      return route.fulfill({ status: answer.status ?? 200, contentType: 'application/json', body: typeof answer.json === 'string' ? answer.json : JSON.stringify(answer.json) })
-    }
-    seen.blocked.push(url)
-    return route.abort()
-  })
-  return { context, page, seen }
+  const tab = async () => {
+    const page = await context.newPage()
+    page.on('pageerror', (e) => seen.errors.push(e.message))
+    if (keplr) await page.addInitScript(KEPLR)
+    await page.route('**/*', async (route) => {
+      const req = route.request()
+      const url = req.url()
+      if (url.startsWith(ORIGIN + '/')) {
+        const path = new URL(url).pathname
+        if (blockFonts && path.startsWith('/fonts/')) return route.abort()
+        const file = join(ROOT, build, path === '/' ? 'index.html' : path)
+        if (!existsSync(file)) return route.fulfill({ status: 404, body: 'not found' })
+        return route.fulfill({ status: 200, path: file, headers: { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' } })
+      }
+      if (url.startsWith(LCD + '/')) {
+        if (req.method() === 'POST') seen.posts.push({ url, body: req.postData() })
+        else seen.gets.push(url)
+        const answer = (await node?.(url, req)) ?? (req.method() === 'GET' ? recorded(url.replace('page=2&', 'page=1&')) : undefined)
+        if (!answer) return route.fulfill({ status: 404, body: '{"code":5,"message":"not recorded"}' })
+        if (answer.abort) return route.abort()
+        if (answer.delay) await new Promise((r) => setTimeout(r, answer.delay))
+        return route.fulfill({ status: answer.status ?? 200, contentType: 'application/json', body: typeof answer.json === 'string' ? answer.json : JSON.stringify(answer.json) })
+      }
+      seen.blocked.push(url)
+      return route.abort()
+    })
+    return page
+  }
+  const page = await tab()
+  /** Another tab of the same browser profile: shared storage and locks, the same scripted node and counters. */
+  return { context, page, seen, tab }
 }
 
 export async function launch() {

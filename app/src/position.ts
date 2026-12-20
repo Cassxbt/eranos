@@ -23,7 +23,7 @@ export interface Position {
 }
 
 export interface Action {
-  kind: 'deposit' | 'repay' | 'cure' | 'exit' | 'withdraw' | 'resolve'
+  kind: 'deposit' | 'repay' | 'cure' | 'exit' | 'withdraw' | 'resolve' | 'propose' | 'approve' | 'revoke' | 'lock'
   title: string
   msg: object
   funds: bigint

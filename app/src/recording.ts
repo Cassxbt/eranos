@@ -3,9 +3,9 @@
  * network at all. Every figure comes from a recorded transaction or, for the cutoff, from the contract's
  * own deadline rule. A live receipt check is separate and labelled separately.
  */
-import { contractEvents, txByHash, type TxResponse } from './chain'
+import { txByHash, type TxResponse } from './chain'
 import { PINNED, RECORDED } from './proof-load'
-import type { RecordedStep } from './verify'
+import { judgeReceipt, type Read, type RecordedStep } from './verify'
 import demo from './demo-members.json'
 
 const seconds = (iso: string) => Math.floor(Date.parse(iso) / 1000)
@@ -65,21 +65,16 @@ export const RUN = {
 export type Check = { state: 'checking' } | { state: 'matches'; height: number } | { state: 'differs'; detail: string } | { state: 'unavailable'; detail: string }
 
 /** Whether the public node's receipt for a recorded step says exactly what the recording says. */
+/** The live check of a recorded receipt, judged exactly as the Proof page judges it, on the same shared read. */
 export async function checkReceipt(step: RecordedStep): Promise<Check> {
-  let tx: TxResponse
+  let receipt: Read<TxResponse>
   try {
-    tx = await txByHash(step.txhash)
+    receipt = { ok: true, value: await txByHash(step.txhash) }
   } catch (e) {
     return { state: 'unavailable', detail: String((e as Error)?.message ?? e) }
   }
-  const events = contractEvents(tx, PINNED.contract)
-  const same =
-    tx.txhash.toUpperCase() === step.txhash.toUpperCase() &&
-    Number(tx.height) === step.height &&
-    seconds(tx.timestamp) === seconds(step.time) &&
-    tx.code === (step.code ?? 0) &&
-    (step.expect === 'refused' ? !!step.reason && tx.raw_log.includes(step.reason) : events.length === 1 && JSON.stringify(Object.entries(events[0]).sort()) === JSON.stringify(Object.entries(step.wasm).sort()))
-  return same ? { state: 'matches', height: Number(tx.height) } : { state: 'differs', detail: tx.code !== (step.code ?? 0) ? `code ${tx.code}` : tx.raw_log.slice(0, 160) || 'the receipt differs from the recording' }
+  const judged = judgeReceipt(step, receipt, PINNED)
+  return judged.status === 'pass' ? { state: 'matches', height: Number(receipt.value.height) } : judged.status === 'mismatch' ? { state: 'differs', detail: judged.detail } : { state: 'unavailable', detail: judged.detail }
 }
 
 /** Ben's recorded position in Circle 1, every line tied to its transaction. */

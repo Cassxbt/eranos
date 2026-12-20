@@ -2,10 +2,11 @@
  * A recorded ME Hub node for the unit suite: a fetch that answers from test/chain.json with one of the
  * 49 review faults applied (see e2e/faults.mjs), so the real loader and verifier run on altered evidence.
  */
-import { answer } from '../e2e/faults.mjs'
+import { answer, resetFaults } from '../e2e/faults.mjs'
 export { CASES } from '../e2e/faults.mjs'
 
 export function recordedNode(name: string) {
+  resetFaults()
   const stats = { requests: 0, mutated: 0, unknown: [] as string[] }
   const fetch = async (input: string | URL | Request): Promise<Response> => {
     // A browser percent-encodes the quotes in the history query; match the recording the same way.

@@ -17,6 +17,14 @@ export interface SignDoc {
   accountNumber: bigint
 }
 
+/** What Keplr hands back. Its provider returns the account number as a Long, so nothing about it is assumed. */
+export interface SignedDoc {
+  bodyBytes: unknown
+  authInfoBytes: unknown
+  chainId: unknown
+  accountNumber: unknown
+}
+
 interface Keplr {
   experimentalSuggestChain(config: object): Promise<void>
   enable(chainId: string): Promise<void>
@@ -26,7 +34,7 @@ interface Keplr {
     signer: string,
     doc: SignDoc,
     options?: { preferNoSetFee?: boolean; preferNoSetMemo?: boolean },
-  ): Promise<{ signed: SignDoc; signature: { signature: string } }>
+  ): Promise<{ signed: SignedDoc; signature: { signature: string } }>
 }
 
 declare global {

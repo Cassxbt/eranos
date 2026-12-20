@@ -1,5 +1,5 @@
 /** Loads the contract's full history from chain and turns it into a replayable, captioned story. */
-import { DEPLOYMENT, allProposals, contractHistory, txByHash, units, type TxResponse } from './chain'
+import { DEPLOYMENT, everyProposal, contractHistory, txByHash, units, type TxResponse } from './chain'
 import { normalize, replay, type ReplayState, type ReplayTx, type Terms } from './replay'
 import { withheldBecause } from './position'
 import type { CircleView } from './types'
@@ -23,7 +23,7 @@ export function nameOf(did: string): string {
 }
 
 export async function loadChain(): Promise<Chain> {
-  const [history, proposals] = await Promise.all([contractHistory(), allProposals()])
+  const [history, proposals] = await Promise.all([contractHistory(), everyProposal()])
   const txs = history.txs.map((t) => normalize(t, DEPLOYMENT.contract)).filter((t): t is ReplayTx => !!t)
   const terms = new Map<number, Terms>()
   const dids = new Map<string, string>()

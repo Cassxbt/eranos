@@ -35,6 +35,8 @@ export interface Terms {
 
 interface RSeat {
   did: string
+  /** The wallet the contract holds for this seat: the approving wallet at lock, then whoever last deposited or exited as its controller. */
+  controller: string
   limit: bigint
   advance: bigint
   reserved: bigint
@@ -138,6 +140,7 @@ export function replay(
           interval: t.interval,
           seats: t.members.map((m, i) => ({
             did: m.did,
+            controller: m.address,
             limit: t.limits[i],
             advance: adv[i],
             reserved: adv[i],
@@ -178,6 +181,7 @@ export function replay(
           s.saved += tx.funds
           s.deposits += 1
           s.deposited = true
+          s.controller = tx.sender
         }
         expect(tx, `circle ${c.id} round ${body.round + 1} deposit`, ok, `${tx.funds} umec from ME ID ${s?.did ?? 'unknown'}`)
         break
@@ -287,6 +291,7 @@ export function replay(
           add(state.claimable, s.did, amount)
           s.saved = 0n
           s.exited = true
+          s.controller = tx.sender
           state.active.get(s.did)?.delete(c.id)
         }
         expect(tx, `circle ${c.id} exit`, c.savingsOnly && tx.attrs.amount === amount.toString(), `${amount} umec of unadvanced savings released`)

@@ -4,11 +4,14 @@
  * still find the outcome. It holds no signed bytes or keys: only what is needed to look the receipt up
  * and to judge it against the reviewed intent.
  */
-import type { Intent } from './intent'
+import { obligation, type Intent } from './intent'
 
 export interface PendingRecord {
   hash: string
   key: string
+  obligation: string
+  /** "unconfirmed" until the node acknowledges the broadcast: a lost answer leaves it here, possibly sent. */
+  delivery: 'unconfirmed' | 'accepted' 
   chainId: string
   contract: string
   payer: string
@@ -22,24 +25,52 @@ export interface PendingRecord {
 
 const STORE = 'eranos.pending.v1'
 
+/** Storage that cannot be read or written; the signer refuses to send without a durable record. */
+export class StorageUnavailable extends Error {}
+
+const wellFormed = (r: Partial<PendingRecord>): r is PendingRecord =>
+  typeof r?.hash === 'string' && /^[0-9A-F]{64}$/.test(r.hash) && typeof r.payer === 'string' && typeof r.chainId === 'string' && typeof r.contract === 'string' && !!r.msg && typeof r.msg === 'object' && typeof r.funds === 'string'
+
+/** Every readable record. A malformed entry is kept out of the list (it can never authorize anything) but not deleted. */
 export function readPending(): PendingRecord[] {
   try {
     const v = JSON.parse(localStorage.getItem(STORE) ?? '[]')
-    return Array.isArray(v) ? v : []
+    return Array.isArray(v)
+      ? v.filter(wellFormed).map((r) => ({ ...r, delivery: r.delivery ?? 'unconfirmed', obligation: r.obligation ?? obligation(r.chainId, r.contract, r.payer, r.msg) }))
+      : []
   } catch {
     return []
   }
 }
 
 function write(records: PendingRecord[]) {
-  localStorage.setItem(STORE, JSON.stringify(records))
+  try {
+    localStorage.setItem(STORE, JSON.stringify(records))
+  } catch (e) {
+    throw new StorageUnavailable(`This browser would not save the record of the transaction (${(e as Error).name}).`)
+  }
   window.dispatchEvent(new Event('eranos-pending'))
+}
+
+/** True when an unresolved transaction for the same obligation is already recorded, here or in another tab. */
+export function pendingFor(obligationKey: string): boolean {
+  return readPending().some((r) => r.obligation === obligationKey)
+}
+
+export function markAccepted(hash: string) {
+  try {
+    write(readPending().map((r) => (r.hash === hash ? { ...r, delivery: 'accepted' } : r)))
+  } catch {
+    // The record stays "unconfirmed", which only makes the status more cautious.
+  }
 }
 
 export function addPending(intent: Intent, hash: string) {
   const record: PendingRecord = {
     hash,
     key: intent.key,
+    obligation: intent.obligation,
+    delivery: 'unconfirmed',
     chainId: intent.chainId,
     contract: intent.contract,
     payer: intent.payer,

@@ -1,4 +1,5 @@
 import { DEPLOYMENT, units } from './chain'
+import { CONTRACT_TESTS, EVIDENCE_FAULTS } from './claims'
 import { Receipt } from './ProofPage'
 import { RECORDED } from './proof-load'
 import { DECISION, RUN, secondsOf, utc } from './recording'
@@ -7,7 +8,7 @@ const RUBRIC: [string, string, string][] = [
   [
     'Technical implementation',
     '30',
-    'A Rust CosmWasm contract with 53 tests: scenarios, identity cases, 2,000 generated histories, a 15-seat four-circle stress run, 192 repayment patterns and two independent adversarial suites, with custody, ledger and cap invariants checked after every call. The full run is recorded on the public testnet, and the Proof page re-derives it from the node in your browser, with 49 evidence-fault tests behind its verdict.',
+    `A Rust CosmWasm contract with ${CONTRACT_TESTS} tests: scenarios, identity cases, 2,000 generated histories, a 15-seat four-circle stress run, 192 repayment patterns and three independent review suites, with custody, ledger and cap invariants checked after every call. The full run is recorded on the public testnet, and the Proof page re-derives it from the node in your browser, with ${EVIDENCE_FAULTS} evidence-fault cases behind its verdict.`,
   ],
   [
     'ME Network integration',
