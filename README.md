@@ -28,7 +28,7 @@ Ada borrowed 6 in Circle 1, then had 4 reserved in Circle 3. Her repayment in Ci
 | Live read | `/#/proof` re-derives the recorded run and checks the current state against a public node, in your browser. |
 | Simulation | Dara's limit choice. It runs the settlement replay that verifies the chain and matches all 192 runs of `tests/choice.rs`. |
 | Local contract test | ME ID moved to a new wallet, KYC level below 2, a downgraded or inactive ID, an identity outage at draw time, against a stand-in for ME Hub's DID module. |
-| Local build only | Keplr signing. The public build has signing compiled out; the local signing build passes 32 browser cases against a scripted wallet. A run with a real Keplr wallet is pending. |
+| Local build only | Keplr signing. The public build has signing compiled out; the local signing build passes 47 browser cases against a scripted wallet. A run with a real Keplr wallet is pending. |
 | Pending | Forming a circle from the app (propose, approve, lock). The recorded circles were formed by the run scripts. |
 | Not shipped | ME Pass in-app signing (needs ME Open Platform mini-app onboarding). Gas sponsorship. |
 
@@ -114,24 +114,24 @@ These assume timely deposits, active ME IDs and no exits, and exclude fees. They
 ## Verify
 
 ```sh
-make verify      # contract tests, app lint/types/tests, both production builds, 92 browser cases, Wasm byte check
+make verify      # contract tests, app lint/types/tests, both production builds, 130 browser cases, Wasm byte check
 make live        # opt-in: the real verifier against the live public node
 ```
 
 `make verify` needs Rust stable with `wasm32-unknown-unknown` and `rust-src`, Node 22 and Google Chrome. It sends no transaction and needs no wallet, key or secret. Without the Wasm toolchain, run `make contract app browser`.
 
 The Proof page (`app/src/verify.ts`) gives one verdict, **Verified**, **Mismatch** or **Incomplete**, for each of two scopes:
-- **The recorded run, fixed at block 5,945,248:** the node's network, the instance address, code ID, creator, no admin, the SHA-256 of the code bytes the node actually serves, configuration; every recorded receipt matched by hash, block, time, sender, message, the full coin list, code, refusal reason and the single event from this contract; the index of the recorded blocks holding exactly the recorded transactions; every proposal's terms digest, member order, approvals within expiry, stored votes and full consent at lock; and every payment replayed with its own arithmetic (`app/src/replay.ts`).
-- **The current state:** the complete history, the index agreeing with each receipt, and circles, seats, debts, deadlines, each ME ID's ledger, the contract's books and its bank balance, all read inside one window with no Eranos transaction in between.
+- **The recorded run, fixed at block 5,945,248:** the node's network, the instance address, code ID, creator, no admin, the SHA-256 of the code bytes the node actually serves, configuration; the instantiation itself (code, creator, block, no admin, no funds); every recorded receipt matched by hash, block, time, sender, message, the full coin list, fee and fee payer, code, refusal reason and the single event from this contract; the index of the recorded blocks holding exactly the recorded transactions; every proposal's terms digest, member order (allowing a member whose ME ID moved to a new wallet before approving), proposer, expiry, recomputed seat quotes, approvals within expiry, stored votes and full consent at lock; and every payment replayed with its own arithmetic (`app/src/replay.ts`). The opening and the Proof page judge each receipt with the same function on the same read.
+- **The current state:** the complete history in execution order (within a block holding several Eranos transactions, the block's own order), the index agreeing with each receipt, and circles, their terms, seats and controlling wallets, debts, deadlines, each ME ID's ledger, the contract's books and its bank balance, all read inside one window of ordered block headers with no Eranos transaction indexed in between. A wrong network or deployment makes this scope fail too.
 
-Any contradiction is a mismatch; missing, malformed or unsupported evidence is incomplete; only complete, matching evidence is verified. Later activity on the contract changes only the current state. Three built-in local manipulations must turn it red: one extra umec on a deposit, two swapped withdrawal recipients, one removed approval. It is a replay against one public node, not consensus verification.
+Any contradiction is a mismatch; missing, malformed or unsupported evidence is incomplete; only complete, matching evidence is verified. A proposal that cannot be read is named, as a provider failure or a confirmed absence, without hiding the proposals after it. Reads are bounded (5,000 indexed transactions, 500 proposals); beyond that the result is incomplete, never truncated. Later activity on the contract changes only the current state. Three built-in local manipulations must turn it red: one extra umec on a deposit, two swapped withdrawal recipients, one removed approval. It is a replay against one public node, not consensus verification.
 
 ## Builds
 
 | Build | How | Signing |
 |---|---|---|
 | Public, read-only | `npm run build` | Compiled out: no wallet call, account request or signer code exists in the bundle. URL parameters, storage and an installed extension cannot enable it. |
-| Local signing | `npm run dev:signing` or `npm run build:signing` | Keplr on Ethermint `eth_secp256k1` keys. A reviewed action is frozen before signing; the network, account, spendable balance and, for personal actions, the active controller are re-read before the prompt; the returned document must equal an independent copy of what was reviewed; the transaction hash is computed locally and recorded before broadcast, so a lost response is reported as unknown with a hash to check, never as not sent. |
+| Local signing | `npm run dev:signing` or `npm run build:signing` | Keplr on Ethermint `eth_secp256k1` keys. A reviewed action is frozen before signing; the network, account, spendable balance and, for personal actions, the active controller are re-read before the prompt; the returned document must equal an independent copy of what was reviewed; the transaction hash is computed locally and recorded before broadcast, so a lost response is reported as possibly sent with a hash to check, never as not sent. The last checks of the wallet, the view and any pending transaction for the same debt or turn run with no wait before the broadcast starts, and only one tab at a time may sign for one obligation. A receipt counts as done only when the contract's event shows the reviewed effect: the right debt, payer, amount and remaining balance, or a settlement that adds up. |
 
 ## Tests
 
@@ -149,7 +149,7 @@ Any contradiction is a mismatch; missing, malformed or unsupported evidence is i
 
 After every call, accepted or rejected, the harness checks that the books equal the native balance, each ME ID's ledger equals its undrawn reservations plus unpaid principal, no saver holds claims above deposits × limit, a rejected call changes nothing, and no event attribute is empty.
 
-The app (`app/`) has 70 unit tests (exact amount parsing, receipt reconciliation, the 192 simulator vectors, and the 49 evidence faults through the real loader) and 92 browser cases on the production builds: 11 for the public build (no wallet path on any route, first click, offline use, replay timing, reduced motion, keyboard, layout from 320 px), the 49 evidence faults rendered, and 32 wallet and member cases on the signing build. The node is answered from `app/test/chain.json`, 62 public responses captured at block 5,951,497; nothing leaves the machine.
+The app (`app/`) has 104 unit tests (exact amount parsing, receipt reconciliation, the 192 simulator vectors, 71 evidence faults through the real loader, and later histories such as a wallet move before approval and two transactions in one block) and 130 browser cases on the production builds: 12 for the public build (no wallet path on any route, first click, offline use, replay timing, reduced motion, keyboard, layout from 320 px and at 2x zoom), the 71 evidence faults rendered, and 47 wallet and member cases on the signing build, including account changes and page changes while the transaction is being finalised, a second tab, refused storage and receipts that show the wrong effect. The node is answered from `app/test/chain.json`, 62 public responses captured at block 5,951,497; nothing leaves the machine.
 
 ## Reproduce the contract build
 
