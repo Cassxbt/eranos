@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChainUnavailable, allProposals, explorerTx, formatMec, latestBlock, shortHash, smart, txByHash, units, UNIT } from './chain'
 import { nameOf } from './history'
-import { activeAccount, connect, execute, feeFor, hasKeplr, onAccountChange } from './keplr'
+import { activeAccount, connect, feeFor, hasKeplr, onAccountChange } from './keplr'
 import { actionsFor, plural, positionOf, when, withdrawAction, type Action, type Position } from './position'
 import { Ring } from './Ring'
 import type { AccountView, CircleView, IdentityView } from './types'
@@ -142,6 +142,7 @@ function SignatureCard({ action, signer, recheck, onDone }: { action: Action; si
         setState({ phase: 'failed', text: 'This action changed on chain since you read it. Nothing was signed; the page has been refreshed.' })
         return onDone()
       }
+      const { execute } = await import('./signer')
       const { txhash } = await execute(signer, action.msg, funds, action.gas)
       await poll(txhash)
     } catch (e) {
