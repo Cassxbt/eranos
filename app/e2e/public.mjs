@@ -185,6 +185,17 @@ await t.case('R36b', 'no horizontal overflow at 2x CSS zoom on a 1,350 px viewpo
   await context.close()
 })
 
+await t.case('R38b', 'a receipt read that failed once can be checked again from the opening, and then matches', async () => {
+  const withheld = EVIDENCE.find((s) => s.wasm?.draw_refused?.includes('overdue'))
+  let failures = 1
+  const { page, context } = await open(browser, { node: (url) => (url.endsWith(withheld.txhash) && failures-- > 0 ? { abort: true } : undefined) })
+  await page.goto(`${ORIGIN}/#/`)
+  await page.locator('.provenance').getByText(/public node unreachable/).waitFor({ timeout: 20000 })
+  await page.locator('.provenance').getByRole('button', { name: 'check again' }).click()
+  await page.locator('.provenance').getByText(/receipt matches the public node/).waitFor({ timeout: 20000 })
+  await context.close()
+})
+
 await t.case('R29', 'replay and receipt within the first screen at 1280×720, 390×844 and 320×640', async () => {
   for (const [width, height] of [
     [1280, 720],

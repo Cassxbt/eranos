@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { units } from './chain'
-import { DECISION, RUN, checkReceipt, exitFor, receiptFor, secondsOf, utc, type Check } from './recording'
+import { DECISION, RUN, exitFor, receiptFor, secondsOf, utc } from './recording'
+import { useReceiptCheck } from './useReceiptCheck'
 import { ReceiptCard } from './ReceiptCard'
 import type { RecordedStep } from './verify'
 
@@ -32,17 +33,8 @@ function Line({ step, amount, children, open, onOpen }: { step?: RecordedStep; a
 /** What Ben actually got back from Circle 1, and Eli's exit, each line tied to the transaction that did it. */
 export function Receipts() {
   const [open, setOpen] = useState<RecordedStep | null>(null)
-  const [check, setCheck] = useState<Check>({ state: 'checking' })
-  useEffect(() => {
-    if (!open) return
-    let live = true
-    checkReceipt(open).then((c) => live && setCheck(c))
-    return () => {
-      live = false
-    }
-  }, [open])
+  const check = useReceiptCheck(open)
   const toggle = (s?: RecordedStep) => () => {
-    setCheck({ state: 'checking' })
     setOpen((o) => (s && o?.txhash !== s.txhash ? s : null))
   }
   const is = (s?: RecordedStep) => !!s && open?.txhash === s.txhash

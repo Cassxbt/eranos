@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { units } from './chain'
 import { EngravingDefs, Gradients } from './Engraving'
-import { DECISION as D, checkReceipt, secondsOf, utc, type Check } from './recording'
+import { DECISION as D, secondsOf, utc } from './recording'
+import { checkAgain, useReceiptCheck } from './useReceiptCheck'
 import { ReceiptCard } from './ReceiptCard'
 
 const EASE = 'cubic-bezier(.22,1,.36,1)'
@@ -54,21 +55,13 @@ export function Decision({ onTryLimit }: { onTryLimit: () => void }) {
   const [playing, setPlaying] = useState(false)
   const [next, setNext] = useState(0)
   const [open, setOpen] = useState(false)
-  const [check, setCheck] = useState<Check>({ state: 'checking' })
+  const check = useReceiptCheck(D.withheld)
   const seal = useRef<SVGGElement>(null)
   const traceA = useRef<SVGPathElement>(null)
   const traceB = useRef<SVGPathElement>(null)
   const note = useRef<HTMLParagraphElement>(null)
   const timers = useRef<number[]>([])
   const running = useRef<Animation[]>([])
-
-  useEffect(() => {
-    let live = true
-    checkReceipt(D.withheld).then((c) => live && setCheck(c))
-    return () => {
-      live = false
-    }
-  }, [])
 
   const halt = () => {
     timers.current.forEach(clearTimeout)
@@ -157,6 +150,14 @@ export function Decision({ onTryLimit }: { onTryLimit: () => void }) {
           <p className="provenance">
             Recorded on ME Hub testnet, {D.date}, block {D.withheld.height.toLocaleString()} ·{' '}
             {check.state === 'matches' ? 'receipt matches the public node' : check.state === 'checking' ? 'checking the public node…' : check.state === 'differs' ? 'receipt differs from the public node' : 'public node unreachable; recorded copy shown'}
+            {check.state === 'unavailable' && (
+              <>
+                {' · '}
+                <button className="inline-link" onClick={checkAgain}>
+                  check again
+                </button>
+              </>
+            )}
           </p>
         </div>
         <figure className="decision-art">

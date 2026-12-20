@@ -114,7 +114,7 @@ These assume timely deposits, active ME IDs and no exits, and exclude fees. They
 ## Verify
 
 ```sh
-make verify      # contract tests, app lint/types/tests, both production builds, 130 browser cases, Wasm byte check
+make verify      # contract tests, app lint/types/tests, both production builds, 131 browser cases, Wasm byte check
 make live        # opt-in: the real verifier against the live public node
 ```
 
@@ -149,7 +149,7 @@ Any contradiction is a mismatch; missing, malformed or unsupported evidence is i
 
 After every call, accepted or rejected, the harness checks that the books equal the native balance, each ME ID's ledger equals its undrawn reservations plus unpaid principal, no saver holds claims above deposits × limit, a rejected call changes nothing, and no event attribute is empty.
 
-The app (`app/`) has 104 unit tests (exact amount parsing, receipt reconciliation, the 192 simulator vectors, 71 evidence faults through the real loader, and later histories such as a wallet move before approval and two transactions in one block) and 130 browser cases on the production builds: 12 for the public build (no wallet path on any route, first click, offline use, replay timing, reduced motion, keyboard, layout from 320 px and at 2x zoom), the 71 evidence faults rendered, and 47 wallet and member cases on the signing build, including account changes and page changes while the transaction is being finalised, a second tab, refused storage and receipts that show the wrong effect. The node is answered from `app/test/chain.json`, 62 public responses captured at block 5,951,497; nothing leaves the machine.
+The app (`app/`) has 104 unit tests (exact amount parsing, receipt reconciliation, the 192 simulator vectors, 71 evidence faults through the real loader, and later histories such as a wallet move before approval and two transactions in one block) and 131 browser cases on the production builds: 13 for the public build (no wallet path on any route, first click, offline use and recovery, replay timing, reduced motion, keyboard, layout from 320 px and at 2x zoom), the 71 evidence faults rendered, and 47 wallet and member cases on the signing build, including account changes and page changes while the transaction is being finalised, a second tab, refused storage and receipts that show the wrong effect. The node is answered from `app/test/chain.json`, 62 public responses captured at block 5,951,497; nothing leaves the machine.
 
 ## Reproduce the contract build
 
