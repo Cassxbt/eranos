@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "live": "LIVE=1 vitest run test/live.test.ts",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "e2e": "node e2e/public.mjs && node e2e/wallet.mjs"
   },
   "dependencies": {
     "@cosmjs/encoding": "^0.39.0",
@@ -27,6 +28,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "oxlint": "^1.97.0",
+    "playwright-core": "^1.66.1",
     "typescript": "~7.0.2",
     "vite": "^8.4.3",
     "vitest": "^5.1.2"

@@ -2641,3 +2641,63 @@ main:focus {
     display: none;
   }
 }
+
+.band > * {
+  min-width: 0;
+}
+
+.band .tag {
+  white-space: normal;
+}
+
+@media (max-width: 550px) {
+  .site-head nav a {
+    padding-top: 6px;
+  }
+  .decision {
+    padding-top: 16px;
+  }
+  .decision h1 {
+    margin: 8px 0 10px;
+  }
+  .actions {
+    margin-top: 14px;
+  }
+  .provenance {
+    margin-top: 12px;
+    font-size: 10px;
+  }
+  .moments-band {
+    padding: 16px 0;
+    gap: 12px;
+  }
+  .note {
+    min-height: 70px;
+  }
+}
+
+@media (max-width: 550px) {
+  .real,
+  .real tbody,
+  .real tr,
+  .real td,
+  .rubric,
+  .rubric tbody,
+  .rubric tr,
+  .rubric th,
+  .rubric td {
+    display: block;
+    width: auto;
+  }
+  .real tr,
+  .rubric tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .real td,
+  .rubric th,
+  .rubric td {
+    padding: 3px 0;
+    border: 0;
+  }
+}

@@ -120,6 +120,8 @@ interface Card {
   wallet: string | null
   controller: boolean
   onDone: () => void
+  /** A message that must outlive the card, which a refresh may replace. */
+  onNotice: (text: string) => void
 }
 
 /**
@@ -128,7 +130,7 @@ interface Card {
  * unmounts it and its unfinished work is dropped. Before the prompt the chain is re-read and this exact
  * action must still be on offer.
  */
-function SignatureCard({ action, did, owner, wallet, controller, inFlight, recheck, onDone }: Card & { action: Action; inFlight: boolean; recheck: () => Promise<Action[]> }) {
+function SignatureCard({ action, did, owner, wallet, controller, inFlight, recheck, onDone, onNotice }: Card & { action: Action; inFlight: boolean; recheck: () => Promise<Action[]> }) {
   const alive = useRef(true)
   useEffect(() => {
     alive.current = true
@@ -168,7 +170,7 @@ function SignatureCard({ action, did, owner, wallet, controller, inFlight, reche
       const offered = fresh.some((a) => canon(a.msg) === canon(intent.msg) && (a.outstanding === undefined ? a.funds === intent.funds : intent.funds <= a.outstanding))
       if (!offered) {
         setIntent(null)
-        setNote({ tone: 'warn', text: 'This changed on chain since you reviewed it. Nothing was signed; review it again.' })
+        onNotice(`“${action.title}” changed on chain since you reviewed it. Nothing was signed; review the updated action below.`)
         onDone()
         return
       }
@@ -373,6 +375,7 @@ export function MemberPage() {
   const [snap, setSnap] = useState<{ address: string; data?: Loaded; error?: string } | null>(null)
   const [walletError, setWalletError] = useState<string | null>(null)
   const [pending, setPending] = useState(readPending)
+  const [notice, setNotice] = useState<{ address: string; text: string } | null>(null)
   const refresh = () => setVersion((v) => v + 1)
   const malformed = !ADDRESS.test(address)
 
@@ -435,7 +438,7 @@ export function MemberPage() {
   const used = view ? BigInt(view.account.used) : 0n
   const cap = view ? BigInt(view.account.cap) : 1n
   const inFlight = (a: Action) => !!wallet && pending.some((r) => r.payer === wallet && canon(r.msg) === canon(a.msg))
-  const card: Card = { did: view?.identity.did ?? '', owner, wallet, controller, onDone: refresh }
+  const card: Card = { did: view?.identity.did ?? '', owner, wallet, controller, onDone: refresh, onNotice: (text) => setNotice({ address, text }) }
 
   return (
     <div className="page">
@@ -473,6 +476,14 @@ export function MemberPage() {
       </section>
 
       {SIGNING && wallet && <PendingPanel payer={wallet} onSettled={refresh} />}
+      {notice && notice.address === address && (
+        <p className="warn" role="status">
+          {notice.text}{' '}
+          <button className="ghost" onClick={() => setNotice(null)}>
+            Dismiss
+          </button>
+        </p>
+      )}
 
       {!shown && !malformed && !walletError && <div className="skeleton band-skeleton" aria-label="Reading the contract" />}
       {error && (
