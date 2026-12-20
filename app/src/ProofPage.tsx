@@ -109,8 +109,9 @@ export function ProofPage() {
 
   useEffect(() => {
     let live = true
-    receiptsFor(RECORDED.filter((s) => s.key)).then((receipts) => live && setEarly({ receipts }))
-    loadInputs().then(
+    // The decisive receipts go first; the full read, with the large code download, starts once they are in.
+    const early = receiptsFor(RECORDED.filter((s) => s.key)).then((receipts) => live && setEarly({ receipts }))
+    early.then(loadInputs).then(
       (inputs) => live && setRun({ phase: 'done', inputs }),
       (e) => live && setRun({ phase: 'failed', error: String((e as Error)?.message ?? e) }),
     )
