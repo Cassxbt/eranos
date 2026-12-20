@@ -5,6 +5,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 dep = json.loads((ROOT / "artifacts/testnet-deployment.json").read_text())
 log = sorted((ROOT / "artifacts").glob("testnet-run-*.jsonl"))[-1]
+# Step names come from the exported evidence, so the README reads exactly like the app.
+labels = {s["txhash"]: s["label"] for s in json.loads((ROOT / "app/src/evidence.json").read_text())}
 LCD = "https://www.explorer-testnet.me/en-US/transactions/"
 rows = ["| # | Step | Result | Gas | Transaction |", "|---|---|---|---|---|"]
 n = 0
@@ -19,14 +21,14 @@ for line in log.read_text().splitlines():
         w = r["wasm"]
         result = "included"
         if w.get("action") == "resolve":
-            result += f" · credited {int(w['credited']) // 100000} units, advance {int(w['drawn']) // 100000}"
+            result += f" · credited {int(w['credited']) // 100000}, advanced {int(w['drawn']) // 100000}"
             if w.get("draw_refused"):
-                result += f" · **advance refused**: {w['draw_refused']}"
+                result += f" · **advance withheld**: {w['draw_refused']}"
             if w.get("missed"):
                 result += " · **missed repayment → savings-only**"
         elif w.get("action") in ("withdraw", "exit", "cure"):
-            result += f" · {int(w['amount']) // 100000} units"
-    rows.append(f"| {n} | {r['label']} | {result} | {r['gas_used']:,} | [`{r['txhash'][:10]}…`]({LCD}{r['txhash']}) |")
+            result += f" · {int(w['amount']) // 100000} {'unit' if int(w['amount']) == 100000 else 'units'}"
+    rows.append(f"| {n} | {labels.get(r['txhash'], r['label'])} | {result} | {r['gas_used']:,} | [`{r['txhash'][:10]}…`]({LCD}{r['txhash']}) |")
 readme = (ROOT / "README.md").read_text()
 readme = readme.replace("CONTRACT_ADDRESS", dep["contract"]).replace("CODE_ID", str(dep["code_id"]))
 import re
