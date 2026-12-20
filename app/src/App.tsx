@@ -1,66 +1,107 @@
 import { useEffect, useState } from 'react'
-import { DEPLOYMENT, NETWORK, latestBlock } from './chain'
+import { DEPLOYMENT, NETWORK, latestBlock, shortHash } from './chain'
+import { Judges } from './Judges'
 import { MemberPage } from './MemberPage'
+import { Overview } from './Overview'
 import { ProofPage } from './ProofPage'
 
 function useRoute(): string {
-  const [route, setRoute] = useState(() => window.location.hash.replace('#', '') || '/')
+  const read = () => window.location.hash.replace(/^#/, '') || '/'
+  const [route, setRoute] = useState(read)
   useEffect(() => {
-    const onChange = () => setRoute(window.location.hash.replace('#', '') || '/')
+    const onChange = () => {
+      setRoute(read())
+      window.scrollTo({ top: 0 })
+    }
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
   }, [])
   return route
 }
 
-function NetworkBadge() {
-  const [block, setBlock] = useState<{ height: number } | null>(null)
+function StatusStrip() {
+  const [height, setHeight] = useState<number | null>(null)
   const [down, setDown] = useState(false)
   useEffect(() => {
     let live = true
     const tick = () =>
       latestBlock()
-        .then((b) => live && (setBlock(b), setDown(false)))
+        .then((b) => live && (setHeight(b.height), setDown(false)))
         .catch(() => live && setDown(true))
     tick()
-    const id = setInterval(tick, 10_000)
+    const id = setInterval(tick, 8_000)
     return () => {
       live = false
       clearInterval(id)
     }
   }, [])
   return (
-    <span className={`badge ${down ? 'badge-bad' : ''}`} title={DEPLOYMENT.contract}>
-      <span className="dot" aria-hidden />
-      {NETWORK.chainName} · {NETWORK.chainId} · {down ? 'node unreachable' : block ? `block ${block.height.toLocaleString()}` : 'connecting'}
-    </span>
+    <div className={`strip ${down ? 'strip-down' : ''}`} role="status">
+      <span className="pulse" aria-hidden />
+      <span>{down ? 'ME Hub testnet unreachable · nothing below is asserted as live' : 'Live on ME Hub testnet'}</span>
+      <span className="strip-sep" aria-hidden>
+        ·
+      </span>
+      <span className="mono">{NETWORK.chainId}</span>
+      {height && (
+        <>
+          <span className="strip-sep" aria-hidden>
+            ·
+          </span>
+          <span className="mono">block {height.toLocaleString()}</span>
+        </>
+      )}
+      <span className="strip-sep hide-sm" aria-hidden>
+        ·
+      </span>
+      <span className="mono hide-sm">contract {shortHash(DEPLOYMENT.contract)}</span>
+    </div>
   )
 }
 
+const NAV: [string, string][] = [
+  ['/', 'Overview'],
+  ['/app', 'App'],
+  ['/proof', 'Proof'],
+  ['/judges', 'For judges'],
+]
+
 export default function App() {
   const route = useRoute()
-  const proof = route.startsWith('/proof')
+  const page = route.startsWith('/app') ? 'app' : route.startsWith('/proof') ? 'proof' : route.startsWith('/judges') ? 'judges' : 'overview'
   return (
-    <div className="shell">
-      <header className="top">
-        <a href="#/" className="wordmark">
-          Eranos
+    <>
+      <StatusStrip />
+      <header className="masthead">
+        <a href="#/" className="wordmark" aria-label="Eranos home">
+          Eranos<span className="wordmark-greek">ἔρανος</span>
         </a>
-        <nav>
-          <a href="#/" aria-current={!proof ? 'page' : undefined}>
-            Member
-          </a>
-          <a href="#/proof" aria-current={proof ? 'page' : undefined}>
-            Proof
-          </a>
+        <nav aria-label="Main">
+          {NAV.map(([path, label]) => {
+            const current = (path === '/' && page === 'overview') || (path !== '/' && route.startsWith(path))
+            return (
+              <a key={path} href={`#${path}`} aria-current={current ? 'page' : undefined}>
+                {label}
+              </a>
+            )
+          })}
         </nav>
-        <NetworkBadge />
+        <a href="#/app" className="button button-brass masthead-cta">
+          Open the app
+        </a>
       </header>
-      <main>{proof ? <ProofPage /> : <MemberPage />}</main>
-      <footer className="foot">
-        Savings circles where each member decides how much of their savings others may receive early, and one ME ID
-        ledger caps borrowing across every circle. Test network only; not audited.
+      <main>
+        {page === 'overview' && <Overview />}
+        {page === 'app' && <MemberPage />}
+        {page === 'proof' && <ProofPage />}
+        {page === 'judges' && <Judges />}
+      </main>
+      <footer className="colophon">
+        <span className="wordmark small">Eranos</span>
+        <span>
+          Built by XI LABS for Meta Earth Hackathon 2026: HARBOR. A pilot on ME Hub testnet; not audited and not for real savings.
+        </span>
       </footer>
-    </div>
+    </>
   )
 }

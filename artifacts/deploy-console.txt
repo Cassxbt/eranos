@@ -1,0 +1,3 @@
+0 5943682 10026040/15144214 [{'denom': 'umec', 'amount': '454327'}] D8B818437753BA4787D9EC92DEE9B62E00B97AB7BC1419DC769F
+0 5943684 238725/463182 [{'denom': 'umec', 'amount': '13896'}] A092E10CAB8D13E1B7E3C749A168762FB0D9036BDD008D8BB47A3317A
+{"chain_id":"mechain_400-1","code_id":212,"checksum":"f9f321d90e809f71bc4c2e762369d2daa711751d8f7fb22b99e332ccfee80d5d","contract":"me1954xuh6mlrtm3l85gmhnf6ekx3npa2g0x6vcu722zfjuemm0la6sudk3aj","store_tx":"D8B818437753BA4787D9EC92DEE9B62E00B97AB7BC1419DC769F72500B55F072","instantiate_tx":"A092E10CAB8D13E1B7E3C749A168762FB0D9036BDD008D8BB47A3317A9DEC28B","instantiate_msg":{"denom":"umec","min_kyc_level":2,"borrow_cap":"1000000","max_active_circles":4,"max_seats":15,"min_interval_secs":30,"formation_secs":3600}}

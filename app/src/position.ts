@@ -82,7 +82,7 @@ export function withdrawAction(account: AccountView): Action | undefined {
   }
 }
 
-export function actionsFor(view: CircleView, did: string, now: number): Action[] {
+export function actionsFor(view: CircleView, did: string, now: number, nameOf: (did: string) => string = (d) => `ME ID …${d.slice(-4)}`): Action[] {
   const p = positionOf(view, did)
   const actions: Action[] = []
   if (!p || p.finished) return actions
@@ -90,13 +90,14 @@ export function actionsFor(view: CircleView, did: string, now: number): Action[]
   const t = c.round
   const open = now <= c.cutoff
   const me = c.seats[p.seat]
+  const who = (seat: number) => nameOf(c.seats[seat].did)
+  const n = (v: bigint | string) => `${units(v)} ${BigInt(v) === 100_000n ? 'unit' : 'units'}`
 
   if (open && p.seat > t && !me.deposited && !me.exited) {
-    const payee = t + 1
     const fundsPayee = p.seat > t ? (BigInt(c.seats[t].limit) < BigInt(me.limit) ? BigInt(c.seats[t].limit) : BigInt(me.limit)) : 0n
     actions.push({
       kind: 'deposit',
-      title: `Save ${units(p.contribution)} units for round ${t + 1}`,
+      title: `Save ${n(p.contribution)} for turn ${t + 1}`,
       msg: { deposit: { circle: c.id, round: t } },
       funds: p.contribution,
       gas: 450_000n,
@@ -105,8 +106,8 @@ export function actionsFor(view: CircleView, did: string, now: number): Action[]
         c.savings_only
           ? 'This circle is savings-only after a missed repayment, so none of it can be advanced to anyone.'
           : fundsPayee > 0n
-            ? `If every required member saves this round, ${units(fundsPayee)} of it is advanced to seat ${payee}, who then owes it back to you on your turn.`
-            : `None of it is advanced this round: your limit with seat ${payee} is zero.`,
+            ? `If every required member saves this turn, ${n(fundsPayee)} of it is advanced to ${who(t)}, who then owes it back to you on your turn.`
+            : `None of it is advanced this turn: your limit with ${who(t)} is zero.`,
         `Intake closes at ${new Date(c.cutoff * 1000).toLocaleTimeString()}. A late payment is refused, not taken.`,
       ],
     })
@@ -116,12 +117,12 @@ export function actionsFor(view: CircleView, did: string, now: number): Action[]
   if (open && due && !me.repaid) {
     actions.push({
       kind: 'repay',
-      title: `Repay ${units(due.amount)} units to seat ${t + 1}`,
+      title: `Repay ${n(due.amount)} to ${who(t)}`,
       msg: { repay: { circle: c.id, round: t, debtor: p.seat } },
       funds: BigInt(due.amount),
       gas: 450_000n,
       lines: [
-        `You pay back ${amount(BigInt(due.amount))} of the advance you received, to seat ${t + 1} whose turn this is.`,
+        `You pay back ${amount(BigInt(due.amount))} of the advance you received, to ${who(t)}, whose turn this is.`,
         `Missing this by ${new Date(c.cutoff * 1000).toLocaleTimeString()} stops new advances in this circle and blocks your ME ID from borrowing in any Eranos circle.`,
       ],
     })
@@ -130,13 +131,13 @@ export function actionsFor(view: CircleView, did: string, now: number): Action[]
   for (const d of view.debts.filter((d) => d.overdue && d.debtor === p.seat)) {
     actions.push({
       kind: 'cure',
-      title: `Pay overdue ${units(d.amount)} units to seat ${d.creditor + 1}`,
+      title: `Pay ${who(d.creditor)} the overdue ${n(d.amount)}`,
       msg: { cure: { circle: c.id, debtor: p.seat, creditor: d.creditor, expected_outstanding: d.amount } },
       funds: BigInt(d.amount),
       gas: 450_000n,
       lines: [
-        `You pay ${amount(BigInt(d.amount))} to seat ${d.creditor + 1}, clearing this overdue debt.`,
-        `The transaction states the balance you expect to clear (${units(d.amount)} units). If it has changed, for example because an earlier attempt already went through, it is refused and nothing is charged twice.`,
+        `You pay ${amount(BigInt(d.amount))} to ${who(d.creditor)}, clearing this overdue debt.`,
+        `The transaction states the balance you expect to clear (${n(d.amount)}). If it has changed, for example because an earlier attempt already went through, it is refused and nothing is charged twice.`,
         'Repaying does not reopen borrowing in this pilot.',
       ],
     })
@@ -145,14 +146,14 @@ export function actionsFor(view: CircleView, did: string, now: number): Action[]
   if (c.savings_only && p.seat >= t && !me.exited && p.retained > 0n) {
     actions.push({
       kind: 'exit',
-      title: `Take back your ${units(p.retained)} units of savings`,
+      title: `Take back your ${n(p.retained)} of savings`,
       msg: { exit: { circle: c.id } },
       funds: 0n,
       gas: 450_000n,
       lines: [
         `Moves your ${amount(p.retained)} of savings that were never advanced to anyone into your withdrawable balance.`,
         p.owedToYou > 0n
-          ? `You stay owed ${units(p.owedToYou)} units by earlier members; any repayment still reaches you.`
+          ? `You stay owed ${n(p.owedToYou)} by earlier members; any repayment still reaches you.`
           : 'Nobody owes you anything in this circle.',
         'You stop saving in this circle. This cannot be undone.',
       ],
@@ -162,13 +163,13 @@ export function actionsFor(view: CircleView, did: string, now: number): Action[]
   if (!open) {
     actions.push({
       kind: 'resolve',
-      title: `Settle round ${t + 1}`,
+      title: `Settle turn ${t + 1}`,
       msg: { resolve: { circle: c.id, round: t } },
       funds: 0n,
       gas: 900_000n,
       lines: [
-        `Round ${t + 1} intake has closed. Anyone can settle it; it moves no money of yours.`,
-        `Seat ${t + 1} is credited their own savings, any repayments received and, if every required member saved and nobody involved is overdue anywhere, their agreed advance of ${units(c.seats[t].advance)} units.`,
+        `Turn ${t + 1} has closed for payments. Anyone can settle it; it moves no money of yours.`,
+        `${who(t)} is credited their own savings, any repayments received and, if every required member saved and nobody involved is overdue anywhere, their agreed advance of ${n(c.seats[t].advance)}.`,
       ],
     })
   }

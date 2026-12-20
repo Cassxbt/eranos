@@ -29,6 +29,10 @@ for line in log.read_text().splitlines():
     rows.append(f"| {n} | {r['label']} | {result} | {r['gas_used']:,} | [`{r['txhash'][:10]}…`]({LCD}{r['txhash']}) |")
 readme = (ROOT / "README.md").read_text()
 readme = readme.replace("CONTRACT_ADDRESS", dep["contract"]).replace("CODE_ID", str(dep["code_id"]))
+import re
+readme = re.sub(r"<!-- story:start -->.*?<!-- story:end -->", "<!-- story:start -->\nSTORY_TABLE\n<!-- story:end -->", readme, flags=re.S)
+readme = re.sub(r"contract `me1[a-z0-9]+`, code `?\d+`?", "contract `CONTRACT_ADDRESS`, code `CODE_ID`", readme)
+readme = readme.replace("CONTRACT_ADDRESS", dep["contract"]).replace("CODE_ID", str(dep["code_id"]))
 readme = readme.replace("STORY_TABLE", "One unit is 100,000 umec (0.001 test MEC); contribution C = 10 units, cap = 10 units. Proposals and the 15 approvals are in the run log.\n\n" + "\n".join(rows))
 (ROOT / "README.md").write_text(readme)
 print(f"filled from {log.name}: {n} steps")

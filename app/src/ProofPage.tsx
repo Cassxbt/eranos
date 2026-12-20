@@ -134,7 +134,12 @@ function compareFinal(data: Loaded, state: ReturnType<typeof replay>['state']): 
   }
   const custody = custodyOf(state)
   push('contract books vs replay', BigInt(data.live.custody.total) === custody, `${data.live.custody.total} vs ${custody} umec`)
-  push('bank balance vs contract books', data.live.bank === BigInt(data.live.custody.total), `${data.live.bank} umec held by the contract`)
+  const surplus = BigInt(data.live.custody.surplus ?? '0')
+  push(
+    'bank balance vs contract books',
+    data.live.bank === BigInt(data.live.custody.total) + surplus,
+    `${data.live.bank} umec held${surplus > 0n ? `, of which ${surplus} is surplus sent outside any Eranos action` : ''}`,
+  )
   return checks
 }
 
@@ -165,25 +170,60 @@ export function ProofPage() {
     }
   }, [data, mode])
 
-  if (error) return <div className="page"><p className="bad">Could not read ME Hub: {error}. Nothing below is shown as verified.</p></div>
-  if (!data || !result) return <div className="page"><p className="muted">Reading the full history from ME Hub testnet…</p></div>
+  if (error) return <div className="page"><p className="warn">Could not read ME Hub: {error}. Nothing below is shown as verified.</p></div>
+  if (!data || !result) return <div className="page"><div className="skeleton band-skeleton" aria-label="Reading the full history" /></div>
 
   const checksumOk = data.checksum === DEPLOYMENT.checksum
   const complete = data.fetched === data.total
 
   return (
     <div className="page">
-      <section className="intro">
-        <h1>Recompute it yourself.</h1>
+      <section className="page-head rise">
+        <p className="eyebrow">Proof · no wallet, no login</p>
+        <h1>
+          Recompute it <em>yourself.</em>
+        </h1>
         <p className="lede">
-          This page reads the Eranos contract's complete transaction history from a public ME Hub node, replays every deposit, repayment and
-          settlement with its own arithmetic, and compares the result with what the contract says. No wallet, login or key is involved.
+          This page reads the contract's complete history from a public ME Hub node, replays every deposit, repayment and settlement with its own
+          arithmetic, and compares the result with what the contract reports and what the bank module actually holds.
         </p>
       </section>
 
-      <section className="panel">
+      <section className={`verdict-hero rise rise-2 ${result.counts.mismatch ? 'verdict-hero-bad' : ''}`}>
+        <div className="verdict-figure">
+          <span className="verdict-big mono">
+            {result.counts.recomputed}
+            <span className="dim">/{result.counts.recomputed + result.counts.mismatch + result.counts.unverifiable}</span>
+          </span>
+          <span className="micro">{result.counts.mismatch ? `${result.counts.mismatch} mismatched` : 'checks recomputed from chain'}</span>
+        </div>
+        <div className="verdict-controls">
+          <p className="micro">Tamper with the evidence. The verdict must break.</p>
+          <div className="segmented" role="radiogroup" aria-label="Evidence manipulation">
+            {(
+              [
+                ['none', 'As read from chain'],
+                ['plus-one', '+1 umec on a deposit'],
+                ['swap-beneficiary', 'Swap two recipients'],
+              ] as [Tamper, string][]
+            ).map(([value, label]) => (
+              <label key={value} className={mode === value ? 'on' : ''}>
+                <input type="radio" name="tamper" checked={mode === value} onChange={() => setMode(value)} />
+                {label}
+              </label>
+            ))}
+          </div>
+          {mode !== 'none' && (
+            <p className={result.counts.mismatch > 0 ? 'ok' : 'warn'}>
+              {result.counts.mismatch > 0 ? 'Manipulation detected, as it must be.' : 'Manipulation not detected: the verifier is broken.'}
+            </p>
+          )}
+        </div>
+      </section>
+
+      <section className="section proof-section">
         <h2>Deployment</h2>
-        <dl className="facts">
+        <dl className="deploy-facts">
           <dt>Network</dt>
           <dd>{NETWORK.chainId}</dd>
           <dt>Contract</dt>
@@ -205,7 +245,7 @@ export function ProofPage() {
         </dl>
       </section>
 
-      <section className="panel">
+      <section className="section proof-section">
         <h2>The story, as recorded on chain</h2>
         <ol className="story">
           {data.story.map(({ step, tx, error }) => {
@@ -219,43 +259,24 @@ export function ProofPage() {
                 ) : (
                   <StatusChip mark={asExpected ? 'recomputed' : 'mismatch'}>{refused ? 'refused on chain' : 'included'}</StatusChip>
                 )}
-                {tx && refused && <span className="small muted">{tx.raw_log.replace(/^.*?: /, '').slice(0, 140)}</span>}
+                {tx && refused && <span className="small dim">{tx.raw_log.replace(/^.*?: /, '').slice(0, 140)}</span>}
                 <a className="mono small" href={explorerTx(step.txhash)} target="_blank" rel="noreferrer">
                   {shortHash(step.txhash)}
                 </a>
-                {tx && <span className="small muted">block {Number(tx.height).toLocaleString()}</span>}
+                {tx && <span className="small dim">block {Number(tx.height).toLocaleString()}</span>}
               </li>
             )
           })}
         </ol>
       </section>
 
-      <section className="panel">
+      <section className="section proof-section">
         <h2>Independent replay</h2>
-        <div className="tamper" role="radiogroup" aria-label="Evidence manipulation">
-          {(
-            [
-              ['none', 'Evidence as read'],
-              ['plus-one', 'Add 1 umec to one deposit'],
-              ['swap-beneficiary', 'Swap two withdrawal recipients'],
-            ] as [Tamper, string][]
-          ).map(([value, label]) => (
-            <label key={value} className={`pill ${mode === value ? 'pill-on' : ''}`}>
-              <input type="radio" name="tamper" checked={mode === value} onChange={() => setMode(value)} />
-              {label}
-            </label>
-          ))}
-        </div>
-        <p className="summary">
+        <p className="chip-row">
           <StatusChip mark="recomputed">{result.counts.recomputed} recomputed</StatusChip>{' '}
           <StatusChip mark="mismatch">{result.counts.mismatch} mismatched</StatusChip>{' '}
           <StatusChip mark="unverifiable">{result.counts.unverifiable} not checkable from history</StatusChip>
         </p>
-        {mode !== 'none' && (
-          <p className={result.counts.mismatch > 0 ? 'ok' : 'bad'}>
-            {result.counts.mismatch > 0 ? 'Manipulation detected, as it must be.' : 'Manipulation not detected: the verifier is broken.'}
-          </p>
-        )}
         <table className="checks">
           <thead>
             <tr>
@@ -284,7 +305,7 @@ export function ProofPage() {
             ))}
           </tbody>
         </table>
-        <p className="muted small">
+        <p className="dim small">
           Identity status at a past block cannot be recovered from messages alone; a draw the contract refused for an unverifiable ME ID is marked
           as not checkable rather than green. State is read from a public node, which is trusted for availability, not proven by light-client
           verification.

@@ -11,7 +11,7 @@ Eranos makes that lending explicit, agreed and bounded:
 - The first missed repayment stops all new advances in that circle. Waiting savers can then take back savings that were never advanced.
 - One ledger keyed by **ME ID**, not wallet, caps each person's unsecured advances across all circles. A missed repayment blocks that ME ID from borrowing in every circle.
 
-**Live on ME Hub testnet (`mechain_400-1`)**, with no admin: contract `me17v6x7y4x6zvplrlcnq2el8fphwr3wak3kusrjgwgm5na4fehhsjsvawkll`, code `205`.
+**Live on ME Hub testnet (`mechain_400-1`)**, with no admin: contract `me1954xuh6mlrtm3l85gmhnf6ekx3npa2g0x6vcu722zfjuemm0la6sudk3aj`, code `212`.
 **Verify it yourself:** run the app and open `/#/proof`. It replays the contract's whole history from a public node, with no wallet. Or follow the transactions below.
 
 | Status | What |
@@ -23,34 +23,36 @@ Eranos makes that lending explicit, agreed and bounded:
 
 ## The story on chain
 
+<!-- story:start -->
 One unit is 100,000 umec (0.001 test MEC); contribution C = 10 units, cap = 10 units. Proposals and the 15 approvals are in the run log.
 
 | # | Step | Result | Gas | Transaction |
 |---|---|---|---|---|
-| 1 | lock X (circle 1) | included | 330,207 | [`0141FB03D9…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/0141FB03D93C0D7A32465A46993B65D5A4D31ED402489A2E084B1176AC76EC1A) |
-| 2 | X round 1 deposit ben | included | 262,788 | [`6648510959…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/6648510959D11B5E3EF6D0AB7958C40643FD697A7D1E5EA77B5E2B14111EA77F) |
-| 3 | X round 1 deposit chi | included | 259,777 | [`E30C4D1D6C…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/E30C4D1D6C36AB17B20C11A6F1981E18B87F9793183AD501C07A587B380E41A3) |
-| 4 | X round 1 deposit dara | included | 259,946 | [`605D6C288A…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/605D6C288A88188848E0766A1C1D73B8CF5BD2EA22593AFDB7ACDE740AFA6D55) |
-| 5 | X round 1 deposit eli | included | 260,113 | [`74548F6A87…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/74548F6A874A5FB392F888C32517DD9173ACF03DAC906E7B181E35E73ED44024) |
-| 6 | X round 1 resolve: Ada draws 6 | included · credited 6 units, advance 6 | 265,867 | [`D2A75BF481…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/D2A75BF481F582E41CD0570F749C9E9BEEC1464E7BB285D9B2FEC0ED4FF1790D) |
-| 7 | Ada withdraws her 6 | included · 6 units | 210,010 | [`1041F742B6…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/1041F742B691BA4D7E94194104B374E1009C86960717315C750F8E2612CC0BF0) |
-| 8 | lock Y asking another 6: refused | **refused**: borrowing capacity exceeded for ME ID 2612197350455: in use 600000, requested 600000, cap 1000000 | 206,747 | [`13C32C8685…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/13C32C8685E9DDE11A20CC457D99756D24FA4DF8922429A6A0E6866391863DC2) |
-| 9 | lock revised Y for 4 (circle 3) | included | 364,947 | [`3115ED1090…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/3115ED1090F849C5CB9EA062D3037363F6E07267FB77357C90C4B21373B5D3BD) |
-| 10 | X round 2 deposit chi | included | 260,163 | [`D8E6FFF6B7…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/D8E6FFF6B77198409DC1836BF7B63D5DE2467CF8967C674549ED7C9C12E8B4D2) |
-| 11 | X round 2 deposit dara | included | 260,163 | [`62F7AB9B87…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/62F7AB9B87517DBA1FF136F74618F2C27A69689DB891F3B776175316FBF7EB00) |
-| 12 | X round 2 deposit eli | included | 260,131 | [`013032AEC1…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/013032AEC1A5A079F1F068CEC9152C4B0CEFC3EA0350673330537073420A5103) |
-| 13 | Y round 1 deposit ben | included | 260,113 | [`E8634F2F40…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/E8634F2F408E398F22730E8385B92CBE33331576AC228D7088D907CFFF047484) |
-| 14 | Y round 1 deposit chi | included | 260,280 | [`7FA7001FBA…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/7FA7001FBAD4CE4D9A07679074F7E6039213A56DD4702171D7D1AE7BE7C3CA6F) |
-| 15 | Y round 1 deposit dara | included | 260,449 | [`7FD9111369…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/7FD9111369270A28D15AF46012B5A586F1355A035E41B0D1FD704F1536470AD2) |
-| 16 | Y round 1 deposit eli | included | 260,648 | [`A4D380125A…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/A4D380125A19BF563B096A244010815B258C7B3D7641C96FB73B13DF44B45D4A) |
-| 17 | Y round 1 resolve: Ada refused | included · credited 0 units, advance 0 · **advance refused**: recipient ME ID 2612197350455 has an overdue repayment | 253,000 | [`A04B8AB841…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/A04B8AB841240DD938A73D370451763DEED0A577F7E4775260B98CEE9B17A65A) |
-| 18 | X round 2 resolve: miss latches savings-only | included · credited 8 units, advance 0 · **advance refused**: circle is savings-only after a missed repayment · **missed repayment → savings-only** | 265,367 | [`CB21DFA0B2…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/CB21DFA0B206F44AAEC7515944923FA32AAECF44D4FEF243918B409B91BD8286) |
-| 19 | Ben withdraws his 8 | included · 8 units | 209,941 | [`C13F0ECAEE…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/C13F0ECAEEC6DD45ADD19C3075941AC724FDD2937B8CF5B0A27DE94CCDFB61BA) |
-| 20 | Eli exits X with his 20 | included · 20 units | 244,636 | [`1DDD80E87D…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/1DDD80E87D18EA75991B9C6A2B6B0369B6EC4167ED5CB2F9467946D9B44E00CA) |
-| 21 | Eli withdraws | included · 20 units | 209,943 | [`D2C0C624A9…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/D2C0C624A9D180733FE6613B9100E27BCF7B8BA7D247F2F5D608E135A700E2F5) |
-| 22 | Ada repays 1 of the 2 she owes Ben | included · 1 units | 234,511 | [`32B27C16B4…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/32B27C16B46184426400F12AA26CCF09AA814DF84A0D2E3BEF23A0FEB85F7E5F) |
-| 23 | retry with stale balance: refused | **refused**: outstanding balance changed: expected 200000, actual 100000 | 219,911 | [`370EE81EEB…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/370EE81EEB064CF0F6F94EA9D287B98E0EAC0147284659DB588935BCC623498C) |
-| 24 | Ben withdraws the 1 | included · 1 units | 209,938 | [`2037854E5F…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/2037854E5F036AFF86C8C48FBE3B7911CF4068F9B6585DA0D55530878D3B20AA) |
+| 1 | lock X (circle 1) | included | 330,231 | [`EF1DB6EEDA…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/EF1DB6EEDA532BEC8B8515A3E6369229AC257B3D940C9678E17DDDD55772CFF6) |
+| 2 | X round 1 deposit ben | included | 262,812 | [`F6C39D3303…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/F6C39D33030EE09B325960BF7099C71627873A0684CFCD044FBBCF6860D5DA25) |
+| 3 | X round 1 deposit chi | included | 259,801 | [`BE8064FD0A…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/BE8064FD0AD1341835EFCEC3BCF20513AF330104DF80BC9A4A602AE52D011DB1) |
+| 4 | X round 1 deposit dara | included | 259,970 | [`F6793689BC…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/F6793689BCCB3D7D4B93E0EE6BDE7566BF8A5044DFAF9F2B8D3F5D2FFB246904) |
+| 5 | X round 1 deposit eli | included | 260,137 | [`F6C1C65B06…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/F6C1C65B06A81DCEE1C9B12DC18816A8231EC479489D49A7A288214F64B058B2) |
+| 6 | X round 1 resolve: Ada draws 6 | included · credited 6 units, advance 6 | 274,316 | [`E547AC569E…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/E547AC569EA0CC759D48EAA98B50759E26D8A99416D2D161F32AC41C6CD0DC12) |
+| 7 | Ada withdraws her 6 | included · 6 units | 210,034 | [`F528E8B42E…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/F528E8B42E4584ED585FEA0FE9771AEF7EE9AF9FB31A3F080FC52F8A2B9B66A2) |
+| 8 | lock Y asking another 6: refused | **refused**: borrowing capacity exceeded for ME ID 2612197350455: in use 600000, requested 600000, cap 1000000 | 206,771 | [`31E0A384AF…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/31E0A384AF9945C2646D25483B4E2DF1D8E13B136A26170E287EFCF4C29B8B48) |
+| 9 | lock revised Y for 4 (circle 3) | included | 364,971 | [`9AB23D63D4…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/9AB23D63D417C88B817C8A7411484F4079FFC80468800E602DF4F0779DD4F6E6) |
+| 10 | X round 2 deposit chi | included | 260,187 | [`FF4710F23D…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/FF4710F23DE514C8F557703F357FC0987963951771E60C4DCF1C02D3D098B980) |
+| 11 | X round 2 deposit dara | included | 260,187 | [`066E46EC8C…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/066E46EC8C378F9A9AA51C76AC6E452942C67E33B05368EC9E5A4736D7E814AB) |
+| 12 | X round 2 deposit eli | included | 260,155 | [`B05CE98E93…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/B05CE98E933864FAE93AF476207F6AAC99D0BC042CB52A36484051ECBDCE9D08) |
+| 13 | Y round 1 deposit ben | included | 260,137 | [`E1AD3EC0FF…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/E1AD3EC0FF8AB8BCD248DFBA54B1FD0327C2F4D9152822CC8C29211AECCF3903) |
+| 14 | Y round 1 deposit chi | included | 260,304 | [`C6B34BEB74…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/C6B34BEB7447E78DC68484081F3170C40AF3DD6222446046ABB946AB0A0CE39A) |
+| 15 | Y round 1 deposit dara | included | 260,473 | [`61E5142F7C…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/61E5142F7CE02154D471E96F63DAAD7067590C6216DB6F5023BDED62E9229729) |
+| 16 | Y round 1 deposit eli | included | 260,672 | [`0C34483974…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/0C3448397490A5EE4A1424586131FF998A42E0C652E3D43D3795BB3B80B7E026) |
+| 17 | Y round 1 resolve: Ada refused | included · credited 0 units, advance 0 · **advance refused**: recipient ME ID 2612197350455 has an overdue repayment | 253,024 | [`08882EABA6…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/08882EABA645BD3BD11E3CAC9DCE257FB503E6DB8CC655276B0BA293E5303D95) |
+| 18 | X round 2 resolve: miss latches savings-only | included · credited 8 units, advance 0 · **advance refused**: circle is savings-only after a missed repayment · **missed repayment → savings-only** | 265,391 | [`F7D7AE0947…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/F7D7AE0947F13E5DA77A4D1C1C06A946CCC8CB08DBB6B1D8EECEB611AD1525F6) |
+| 19 | Ben withdraws his 8 | included · 8 units | 209,965 | [`5FBBF569AD…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/5FBBF569AD7D4D377BFF0453CE45B0621771F337C542905EF9356D5324C49704) |
+| 20 | Eli exits X with his 20 | included · 20 units | 244,660 | [`AE55B4869E…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/AE55B4869E6F6E40D6FBA2D24F3100426A92EEDEC7AC283045B99FD37F5A65B3) |
+| 21 | Eli withdraws | included · 20 units | 209,967 | [`B0B8658267…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/B0B86582670A366D9E40E56BAA12937B298E3A66A9E334D795DD85892FC42156) |
+| 22 | Ada repays 1 of the 2 she owes Ben | included · 1 units | 234,535 | [`7A402508EE…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/7A402508EEA81181F8A3A983117178C939C576B652BF0909E131EC19568333A1) |
+| 23 | retry with stale balance: refused | **refused**: outstanding balance changed: expected 200000, actual 100000 | 219,935 | [`69B643BC2C…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/69B643BC2CCD30B6663B2EA4BC5EAE7B9DC2A45E1C7711B0C57C4A460C24B4F9) |
+| 24 | Ben withdraws the 1 | included · 1 units | 209,962 | [`CEC7985265…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/CEC798526568751EE1AF6202062B812BFAF6F70CF4EA34E4062938D3CE5B19FC) |
+<!-- story:end -->
 
 Two refusals matter, and they are different:
 1. **Capacity.** Ada's second circle is refused at lock because 6 + 6 exceeds her cap of 10. The whole lock reverts and nothing is reserved.
@@ -88,7 +90,7 @@ For members i before j, member j advances `x(i,j) = min(q_i, q_j)` to member i. 
 ## Verify in 30 seconds
 
 ```sh
-cd app && npm ci && npm run dev    # then open http://localhost:5317/#/proof
+cd app && npm ci && npm run dev    # then open the printed URL at /#/proof
 ```
 
 The proof page:
@@ -108,7 +110,8 @@ cd contracts/eranos && cargo test --release
 | Suite | Tests | What it proves |
 |---|---|---|
 | `tests/vectors.rs` | 22 | Scenarios A-G from the design brief, with exact amounts: healthy turns, Ada's default, Eli's exit, partial and third-party recovery, the stale-balance guard, the cap refusal followed by the delinquency refusal in both settlement orders, intake-window edges, payment shape, missing funders, formation rules |
-| `tests/identity.rs` | 6 | No ME ID, low KYC level and inactive IDs refused; stale wallet refused after a rebind; debt and cap follow the ME ID; an identity outage cancels a draw without recording a default |
+| `tests/identity.rs` | 8 | No ME ID, low KYC level and inactive IDs refused; stale wallet refused after a rebind; debt and cap follow the ME ID; a rebind before a member's turn keeps their advance; an identity outage cancels a draw without recording a default; coins sent straight to the contract are reported as surplus |
+| `tests/review_findings.rs` | 8 | Adversarial review: five reproduced defects now fixed (rebind before turn, unbounded interval, `u64::MAX` interval, inactive funder, no surplus reporting), out-of-range indices, zero and multi-coin payments, and hostile histories with rebinds, lapses and out-of-order settlement |
 | `tests/random_histories.rs` | 1 (2,000 seeded runs) | About 57,000 random calls; every invariant holds after each one |
 | unit | 2 | Enum decoding, including the proto's trailing-space names; the protobuf request encoding |
 
@@ -149,7 +152,7 @@ Our November registration described pooled payouts with holdbacks, everyone cont
 ## Layout
 
 ```
-contracts/eranos/   CosmWasm contract (Rust), 30 acceptance and identity tests, 2,000 random histories
+contracts/eranos/   CosmWasm contract (Rust), 41 tests including 2,000 random histories and an adversarial suite
 app/                member app and wallet-free verifier (React, TypeScript)
 scripts/            testnet deploy, scenario runner, evidence export
 artifacts/          wasm, checksums, deployment record, per-transaction run logs

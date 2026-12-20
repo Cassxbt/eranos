@@ -24,7 +24,7 @@ export function Ring({ view, nameOf, focus, blocked, size = 400 }: RingProps) {
   const held = circle.seats.reduce((s, x) => s + BigInt(x.saved), 0n)
 
   return (
-    <svg viewBox="0 0 400 400" width={size} height={size} className="ring" role="img" aria-label={`Circle ${circle.id} with ${n} members`}>
+    <svg viewBox="-96 -6 592 412" width={size} height={size} className="ring" role="img" aria-label={`Circle ${circle.id} with ${n} members`}>
       <defs>
         <radialGradient id="ring-glow" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="rgba(217,178,106,0.10)" />
@@ -61,8 +61,13 @@ export function Ring({ view, nameOf, focus, blocked, size = 400 }: RingProps) {
         const from = seatPoint(d.debtor, n, R - 24)
         const to = seatPoint(d.creditor, n, R - 24)
         const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
-        const ctrl = { x: mid.x + (C - mid.x) * 0.55, y: mid.y + (C - mid.y) * 0.55 }
-        const label = { x: 0.25 * from.x + 0.5 * ctrl.x + 0.25 * to.x, y: 0.25 * from.y + 0.5 * ctrl.y + 0.25 * to.y }
+        const ctrl = { x: mid.x + (C - mid.x) * 0.3, y: mid.y + (C - mid.y) * 0.3 }
+        // Label nearer the creditor end, away from the centre figure.
+        const t = 0.8
+        const label = {
+          x: (1 - t) ** 2 * from.x + 2 * (1 - t) * t * ctrl.x + t ** 2 * to.x,
+          y: (1 - t) ** 2 * from.y + 2 * (1 - t) * t * ctrl.y + t ** 2 * to.y,
+        }
         const tone = d.overdue ? 'coral' : 'gold'
         return (
           <g key={`d${k}`} className={`chord chord-${tone}`} style={{ animationDelay: `${300 + k * 90}ms` }}>
@@ -90,7 +95,9 @@ export function Ring({ view, nameOf, focus, blocked, size = 400 }: RingProps) {
               : i === circle.round
                 ? 'turn'
                 : 'waiting'
-        const outward = seatPoint(i, n, R + 40)
+        const outward = seatPoint(i, n, R + 36)
+        const anchor = outward.x < C - 12 ? 'end' : outward.x > C + 12 ? 'start' : 'middle'
+        const labelY = anchor === 'middle' ? (outward.y < C ? outward.y - 16 : outward.y + 6) : outward.y - 4
         return (
           <g key={seat.did} className={`seat seat-${status} ${isFocus ? 'seat-focus' : ''}`}>
             {status === 'turn' && <circle cx={p.x} cy={p.y} r={30} className="seat-pulse" />}
@@ -99,10 +106,10 @@ export function Ring({ view, nameOf, focus, blocked, size = 400 }: RingProps) {
             <text x={p.x} y={p.y} dy="6" textAnchor="middle" className="seat-initial">
               {name.slice(0, 1)}
             </text>
-            <text x={outward.x} y={outward.y} dy="4" textAnchor="middle" className="seat-name">
+            <text x={outward.x} y={labelY} dy="4" textAnchor={anchor} className="seat-name">
               {name}
             </text>
-            <text x={outward.x} y={outward.y} dy="18" textAnchor="middle" className="seat-sub">
+            <text x={outward.x} y={labelY} dy="18" textAnchor={anchor} className="seat-sub">
               {status === 'paid' ? 'paid' : status === 'turn' ? 'this turn' : status === 'blocked' ? 'overdue' : status === 'exited' ? 'exited' : `turn ${i + 1}`}
               {BigInt(seat.limit) === 0n ? ' · lends 0' : ''}
             </text>
@@ -110,14 +117,15 @@ export function Ring({ view, nameOf, focus, blocked, size = 400 }: RingProps) {
         )
       })}
 
-      <text x={C} y={C - 14} textAnchor="middle" className="ring-center-k">
+      <circle cx={C} cy={C} r={54} className="ring-center-plate" />
+      <text x={C} y={C - 16} textAnchor="middle" className="ring-center-k">
         {finished ? 'finished' : circle.savings_only ? 'savings only' : `turn ${circle.round + 1} of ${n}`}
       </text>
-      <text x={C} y={C + 22} textAnchor="middle" className="ring-center-v">
+      <text x={C} y={C + 18} textAnchor="middle" className="ring-center-v">
         {units(held)}
       </text>
-      <text x={C} y={C + 42} textAnchor="middle" className="ring-center-s">
-        units held as savings
+      <text x={C} y={C + 36} textAnchor="middle" className="ring-center-s">
+        units saved
       </text>
     </svg>
   )

@@ -84,6 +84,8 @@ export interface CustodyView {
   pending: string
   claimable: string
   total: string
+  bank?: string
+  surplus?: string
 }
 
 export interface Config {
