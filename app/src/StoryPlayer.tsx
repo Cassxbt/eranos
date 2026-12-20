@@ -3,8 +3,9 @@ import { explorerTx, shortHash, units } from './chain'
 import { CHAPTERS, circleViewOf, nameOf, type Step } from './history'
 import { Ring } from './Ring'
 import demo from './demo-members.json'
+import deployment from './deployment.json'
 
-const CAP = 1_000_000n
+const CAP = BigInt(deployment.instantiate_msg.borrow_cap)
 
 function CapMeters({ step }: { step: Step }) {
   return (
@@ -22,7 +23,7 @@ function CapMeters({ step }: { step: Step }) {
             </span>
             <span className="meter-value mono">
               {units(used)}
-              <span className="dim">/10</span>
+              <span className="dim">/{units(CAP)}</span>
             </span>
             {blocked && <span className="tag tag-coral">blocked</span>}
           </div>
@@ -32,19 +33,21 @@ function CapMeters({ step }: { step: Step }) {
   )
 }
 
-export function StoryPlayer({ steps }: { steps: Step[] }) {
-  const [i, setI] = useState(0)
-  const [playing, setPlaying] = useState(false)
+/** `start` opens the story on one step without autoplay; remount with a new key to jump again. */
+export function StoryPlayer({ steps, start }: { steps: Step[]; start?: number }) {
+  const [i, setI] = useState(start ?? 0)
+  const [want, setWant] = useState(false)
   const root = useRef<HTMLDivElement>(null)
+  const playing = want && i < steps.length - 1
 
   // Start the story the first time it scrolls into view, not while nobody is watching.
   useEffect(() => {
     const el = root.current
-    if (!el) return
+    if (!el || start !== undefined) return
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setPlaying(true)
+          setWant(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
           io.disconnect()
         }
       },
@@ -52,12 +55,11 @@ export function StoryPlayer({ steps }: { steps: Step[] }) {
     )
     io.observe(el)
     return () => io.disconnect()
-  }, [])
+  }, [start])
 
   useEffect(() => {
     if (!playing) return
     const id = setTimeout(() => setI((x) => (x + 1 < steps.length ? x + 1 : x)), steps[i]?.outcome === 'refused' ? 5200 : 2600)
-    if (i === steps.length - 1) setPlaying(false)
     return () => clearTimeout(id)
   }, [i, playing, steps])
 
@@ -66,7 +68,7 @@ export function StoryPlayer({ steps }: { steps: Step[] }) {
   const ringId = step.circle && step.state.circles.has(step.circle) ? step.circle : [...step.state.circles.keys()][0]
   const view = ringId !== undefined ? circleViewOf(step.state, ringId) : undefined
   const jump = (chapter: number) => {
-    setPlaying(false)
+    setWant(false)
     setI(steps.findIndex((s) => s.chapter === chapter))
   }
 
@@ -109,19 +111,19 @@ export function StoryPlayer({ steps }: { steps: Step[] }) {
       </div>
 
       <div className="transport">
-        <button className="ghost" onClick={() => (setPlaying(false), setI((x) => Math.max(0, x - 1)))} aria-label="Previous step">
+        <button className="ghost" onClick={() => (setWant(false), setI((x) => Math.max(0, x - 1)))} aria-label="Previous step">
           ←
         </button>
         <button
           className="ghost"
           onClick={() => {
             if (!playing && i === steps.length - 1) setI(0)
-            setPlaying((p) => !p)
+            setWant(!playing)
           }}
         >
           {playing ? 'Pause' : i === steps.length - 1 ? 'Replay' : 'Play'}
         </button>
-        <button className="ghost" onClick={() => (setPlaying(false), setI((x) => Math.min(steps.length - 1, x + 1)))} aria-label="Next step">
+        <button className="ghost" onClick={() => (setWant(false), setI((x) => Math.min(steps.length - 1, x + 1)))} aria-label="Next step">
           →
         </button>
         <input
@@ -129,7 +131,7 @@ export function StoryPlayer({ steps }: { steps: Step[] }) {
           min={0}
           max={steps.length - 1}
           value={i}
-          onChange={(e) => (setPlaying(false), setI(Number(e.target.value)))}
+          onChange={(e) => (setWant(false), setI(Number(e.target.value)))}
           aria-label="Story position"
         />
         <span className="mono dim">

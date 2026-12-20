@@ -7,6 +7,10 @@ export interface RingProps {
   focus?: string
   blocked: Set<string>
   size?: number
+  /** Seats and chords only, for small side-by-side rings; names are in the accessible label. */
+  compact?: boolean
+  /** Replaces the centre figure, for rings that show an agreement rather than live savings. */
+  center?: { k: string; v: string; s: string }
 }
 
 const C = 200
@@ -18,13 +22,18 @@ function seatPoint(i: number, n: number, r = R) {
 }
 
 /** The circle as members see it: seats in turn order, every advance drawn as a chord with its amount. */
-export function Ring({ view, nameOf, focus, blocked, size = 400 }: RingProps) {
+export function Ring({ view, nameOf, focus, blocked, size = 400, compact = false, center }: RingProps) {
   const { circle, debts, finished } = view
   const n = circle.seats.length
   const held = circle.seats.reduce((s, x) => s + BigInt(x.saved), 0n)
+  const label = [
+    `Circle ${circle.id}, ${n} members in turn order: ${circle.seats.map((x) => nameOf(x.did)).join(', ')}.`,
+    ...debts.map((d) => `${nameOf(circle.seats[d.debtor].did)} owes ${nameOf(circle.seats[d.creditor].did)} ${units(d.amount)}${d.overdue ? ', overdue' : ''}.`),
+    `${units(held)} units saved.`,
+  ].join(' ')
 
   return (
-    <svg viewBox="-96 -6 592 412" width={size} height={size} className="ring" role="img" aria-label={`Circle ${circle.id} with ${n} members`}>
+    <svg viewBox={compact ? '-6 -6 412 412' : '-96 -6 592 412'} width={size} height={size} className={`ring ${compact ? 'ring-compact' : ''}`} role="img" aria-label={label}>
       <defs>
         <radialGradient id="ring-glow" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="rgba(217,178,106,0.10)" />
@@ -86,15 +95,27 @@ export function Ring({ view, nameOf, focus, blocked, size = 400 }: RingProps) {
         const p = seatPoint(i, n)
         const name = nameOf(seat.did)
         const isFocus = seat.did === focus
+        const settled = finished || i < circle.round
+        const withheld = settled && BigInt(seat.advance) > 0n && BigInt(seat.drawn) === 0n
         const status = seat.exited
           ? 'exited'
           : blocked.has(seat.did)
             ? 'blocked'
-            : finished || i < circle.round
-              ? 'paid'
-              : i === circle.round
-                ? 'turn'
-                : 'waiting'
+            : withheld
+              ? 'withheld'
+              : settled
+                ? 'paid'
+                : i === circle.round
+                  ? 'turn'
+                  : 'waiting'
+        const sub = {
+          exited: 'exited',
+          blocked: 'overdue',
+          withheld: 'advance withheld',
+          paid: BigInt(seat.drawn) > 0n ? `drew ${units(seat.drawn)}` : 'settled',
+          turn: 'this turn',
+          waiting: `turn ${i + 1}`,
+        }[status]
         const outward = seatPoint(i, n, R + 36)
         const anchor = outward.x < C - 12 ? 'end' : outward.x > C + 12 ? 'start' : 'middle'
         const labelY = anchor === 'middle' ? (outward.y < C ? outward.y - 16 : outward.y + 6) : outward.y - 4
@@ -106,26 +127,30 @@ export function Ring({ view, nameOf, focus, blocked, size = 400 }: RingProps) {
             <text x={p.x} y={p.y} dy="6" textAnchor="middle" className="seat-initial">
               {name.slice(0, 1)}
             </text>
-            <text x={outward.x} y={labelY} dy="4" textAnchor={anchor} className="seat-name">
-              {name}
-            </text>
-            <text x={outward.x} y={labelY} dy="18" textAnchor={anchor} className="seat-sub">
-              {status === 'paid' ? 'paid' : status === 'turn' ? 'this turn' : status === 'blocked' ? 'overdue' : status === 'exited' ? 'exited' : `turn ${i + 1}`}
-              {BigInt(seat.limit) === 0n ? ' · lends 0' : ''}
-            </text>
+            {!compact && (
+              <>
+                <text x={outward.x} y={labelY} dy="4" textAnchor={anchor} className="seat-name">
+                  {name}
+                </text>
+                <text x={outward.x} y={labelY} dy="18" textAnchor={anchor} className="seat-sub">
+                  {sub}
+                  {BigInt(seat.limit) === 0n ? ' · lends 0' : ''}
+                </text>
+              </>
+            )}
           </g>
         )
       })}
 
       <circle cx={C} cy={C} r={54} className="ring-center-plate" />
       <text x={C} y={C - 16} textAnchor="middle" className="ring-center-k">
-        {finished ? 'finished' : circle.savings_only ? 'savings only' : `turn ${circle.round + 1} of ${n}`}
+        {center?.k ?? (finished ? 'finished' : circle.savings_only ? 'savings only' : `turn ${circle.round + 1} of ${n}`)}
       </text>
       <text x={C} y={C + 18} textAnchor="middle" className="ring-center-v">
-        {units(held)}
+        {center?.v ?? units(held)}
       </text>
       <text x={C} y={C + 36} textAnchor="middle" className="ring-center-s">
-        units saved
+        {center?.s ?? 'units saved'}
       </text>
     </svg>
   )

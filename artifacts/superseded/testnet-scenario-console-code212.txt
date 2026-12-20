@@ -1,0 +1,52 @@
+contract me1954xuh6mlrtm3l85gmhnf6ekx3npa2g0x6vcu722zfjuemm0la6sudk3aj, unit 100000 umec, contribution 1000000 umec, log testnet-run-20261220-003248.jsonl
+ok  propose ada/ben/chi/dara/eli [2, 2, 2, 2, 0] h=5943686 gas=267991 BAD4E6571C23 
+ok  approve p1 by ada                      h=5943687 gas=230230 4850D8C09B8C 
+ok  approve p1 by ben                      h=5943688 gas=230158 A0FDA11DD4EA 
+ok  approve p1 by chi                      h=5943690 gas=230125 694D463F25E5 
+ok  approve p1 by dara                     h=5943691 gas=230092 D6BECCCB3814 
+ok  approve p1 by eli                      h=5943693 gas=230059 E409D7B5C84C 
+ok  propose ada/ben/chi/dara/eli [2, 2, 2, 2, 0] h=5943694 gas=267991 A4ED56323A67 
+ok  approve p2 by ada                      h=5943696 gas=230230 5368AE7F4C1E 
+ok  approve p2 by ben                      h=5943697 gas=230158 D02D42120F31 
+ok  approve p2 by chi                      h=5943699 gas=230125 A7BE6B9CA301 
+ok  approve p2 by dara                     h=5943700 gas=230092 EC60933EF7D5 
+ok  approve p2 by eli                      h=5943702 gas=230059 2B5944BF7662 
+ok  propose ada/ben/chi/dara/eli [1, 1, 1, 1, 1] h=5943703 gas=268644 E7C6B7D2A9C8 
+ok  approve p3 by ada                      h=5943705 gas=230398 3DCC47D951EB 
+ok  approve p3 by ben                      h=5943706 gas=230326 7C33C4AAD96B 
+ok  approve p3 by chi                      h=5943708 gas=230294 4C194F942581 
+ok  approve p3 by dara                     h=5943709 gas=230261 C0837EFD1735 
+ok  approve p3 by eli                      h=5943711 gas=230228 5FCBBC5F9255 
+ok  lock X (circle 1)                      h=5943713 gas=330231 EF1DB6EEDA53 
+ok  X round 1 deposit ben                  h=5943715 gas=262812 F6C39D33030E 
+ok  X round 1 deposit chi                  h=5943717 gas=259801 BE8064FD0AD1 
+ok  X round 1 deposit dara                 h=5943718 gas=259970 F6793689BCCB 
+ok  X round 1 deposit eli                  h=5943720 gas=260137 F6C1C65B06A8 
+ok  X round 1 resolve: Ada draws 6         h=5943746 gas=274316 E547AC569EA0 
+ok  Ada withdraws her 6                    h=5943747 gas=210034 F528E8B42E45 
+REFUSED lock Y asking another 6: refused       h=5943748 gas=206771 31E0A384AF99 failed to execute message; message index: 0: borrowing capacity exceeded for ME ID 2612197350455: in use 600000, requested 600000, cap 1000000: execute wasm con
+ok  lock revised Y for 4 (circle 3)        h=5943749 gas=364971 9AB23D63D417 
+ok  X round 2 deposit chi                  h=5943750 gas=260187 FF4710F23DE5 
+ok  X round 2 deposit dara                 h=5943752 gas=260187 066E46EC8C37 
+ok  X round 2 deposit eli                  h=5943753 gas=260155 B05CE98E9338 
+ok  Y round 1 deposit ben                  h=5943754 gas=260137 E1AD3EC0FF8A 
+ok  Y round 1 deposit chi                  h=5943755 gas=260304 C6B34BEB7447 
+ok  Y round 1 deposit dara                 h=5943756 gas=260473 61E5142F7CE0 
+ok  Y round 1 deposit eli                  h=5943757 gas=260672 0C3448397490 
+Ada does not repay Ben in X.
+ok  Y round 1 resolve: Ada refused         h=5943782 gas=253024 08882EABA645 recipient ME ID 2612197350455 has an overdue repayment
+ok  X round 2 resolve: miss latches savings-only h=5943784 gas=265391 F7D7AE0947F1 circle is savings-only after a missed repayment
+ok  Ben withdraws his 8                    h=5943785 gas=209965 5FBBF569AD7D 
+ok  Eli exits X with his 20                h=5943786 gas=244660 AE55B4869E6F 
+ok  Eli withdraws                          h=5943788 gas=209967 B0B86582670A 
+ok  Ada repays 1 of the 2 she owes Ben     h=5943789 gas=234535 7A402508EEA8 
+REFUSED retry with stale balance: refused      h=5943790 gas=219935 69B643BC2CCD failed to execute message; message index: 0: outstanding balance changed: expected 200000, actual 100000: execute wasm contract failed
+ok  Ben withdraws the 1                    h=5943792 gas=209962 CEC798526568 
+ada   did=2612197350455 used=5 blocked=True claimable=0
+ben   did=2612190635588 used=3 blocked=False claimable=0
+chi   did=2612199675732 used=2 blocked=False claimable=0
+dara  did=2612192308157 used=1 blocked=False claimable=0
+eli   did=2612198383914 used=0 blocked=False claimable=0
+custody {'saved': 76, 'pending': 0, 'claimable': 0, 'total': 76, 'bank': 76, 'surplus': 0}
+log written to artifacts/testnet-run-20261220-003248.jsonl
+27 steps from testnet-run-20261220-003248.jsonl

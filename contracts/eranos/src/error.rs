@@ -18,6 +18,9 @@ pub enum ContractError {
     #[error("ME ID {did} is not a member of this {scope}")]
     NotMember { did: String, scope: String },
 
+    #[error("only a listed member can propose a circle; {address} is not listed")]
+    ProposerNotMember { address: String },
+
     #[error("ME ID {did} appears more than once")]
     DuplicateMember { did: String },
 

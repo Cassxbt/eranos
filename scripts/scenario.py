@@ -12,8 +12,8 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MED = str(ROOT.parent / "localnet/bin/med")
-ENV = {**os.environ, "DYLD_LIBRARY_PATH": str(ROOT.parent / "localnet/bin")}
+MED = os.environ.get("MED", str(ROOT.parent / "localnet/bin/med"))
+ENV = {**os.environ, "DYLD_LIBRARY_PATH": str(Path(MED).parent)}
 LCD = "https://beta-hub-1317.explorer-testnet.me"
 NET = ["--node", "https://beta-hub-26657.explorer-testnet.me:443", "--chain-id", "mechain_400-1"]
 KEYS = ["--keyring-backend", "test", "--home", str(ROOT / ".keys/testnet")]
@@ -138,9 +138,32 @@ def circle(cid):
     return smart({"circle": {"id": cid}})
 
 
+def outsider_refused():
+    """A wallet with no ME ID cannot start a circle. Funds it with just enough for one fee."""
+    try:
+        med("keys", "show", "zed", "-a", *KEYS)
+    except RuntimeError:
+        med("keys", "add", "zed", *KEYS)
+    ADDR["zed"] = addr("zed")
+    if int(lcd(f"/cosmos/bank/v1beta1/balances/{ADDR['zed']}/by_denom?denom=umec")["balance"]["amount"]) < 50_000:
+        # ME Hub enforces a 10,000 umec minimum fee per transaction.
+        sent = json.loads(med("tx", "bank", "send", "ada", ADDR["zed"], "100000umec", *KEYS, *NET,
+                              "--gas", "200000", "--fees", "12000umec", "-y", "-o", "json").splitlines()[-1])
+        if sent.get("code", 0) != 0:
+            raise RuntimeError(f"funding zed: {sent.get('raw_log')}")
+        wait_tx(sent["txhash"])
+    execute("a wallet with no ME ID proposes: refused", "zed", {"propose": {
+        "members": [ADDR["zed"], ADDR["ada"], ADDR["ben"]],
+        "limits": [str(2 * U)] * 3,
+        "contribution": str(C),
+        "interval_secs": 150,
+    }}, expect_ok=False)
+
+
 def run():
     interval = 150
     print(f"contract {CONTRACT}, unit {U} umec, contribution {C} umec, log {LOG.name}")
+    outsider_refused()
     x = propose(NAMES, [2, 2, 2, 2, 0], interval)
     y = propose(NAMES, [2, 2, 2, 2, 0], interval)
     y2 = propose(NAMES, [1, 1, 1, 1, 1], interval)

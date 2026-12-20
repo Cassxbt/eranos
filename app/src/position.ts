@@ -29,9 +29,20 @@ export interface Action {
   funds: bigint
   gas: bigint
   lines: string[]
+  /** Set for overdue payments: the member may pay any whole number of units up to this outstanding amount. */
+  outstanding?: bigint
 }
 
-const amount = (v: bigint) => `${units(v)} units (${v.toLocaleString('en-US')} umec, ${formatMec(v)})`
+const amount = (v: bigint) => `${plural(v)} (${v.toLocaleString('en-US')} umec, ${formatMec(v)})`
+
+export const plural = (v: bigint | string) => `${units(v)} ${BigInt(v) === 100_000n ? 'unit' : 'units'}`
+
+/** A chain timestamp in the reader's local time with UTC alongside. */
+export function when(seconds: number): string {
+  const d = new Date(seconds * 1000)
+  const utc = d.toISOString().slice(11, 16)
+  return `${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} (${utc} UTC)`
+}
 
 export function positionOf(view: CircleView, did: string): Position | undefined {
   const c = view.circle
@@ -70,7 +81,7 @@ export function withdrawAction(account: AccountView): Action | undefined {
   if (claimable === 0n) return undefined
   return {
     kind: 'withdraw',
-    title: `Withdraw ${units(claimable)} units`,
+    title: `Withdraw ${plural(claimable)}`,
     msg: { withdraw: {} },
     funds: 0n,
     gas: 400_000n,
@@ -85,13 +96,32 @@ export function withdrawAction(account: AccountView): Action | undefined {
 export function actionsFor(view: CircleView, did: string, now: number, nameOf: (did: string) => string = (d) => `ME ID …${d.slice(-4)}`): Action[] {
   const p = positionOf(view, did)
   const actions: Action[] = []
-  if (!p || p.finished) return actions
+  if (!p) return actions
   const c = view.circle
+  const who = (seat: number) => nameOf(c.seats[seat].did)
+
+  // Overdue debts stay payable after the circle finishes, in whole units up to the outstanding balance.
+  for (const d of view.debts.filter((d) => d.overdue && d.debtor === p.seat)) {
+    const outstanding = BigInt(d.amount)
+    actions.push({
+      kind: 'cure',
+      title: `Pay ${who(d.creditor)} the overdue ${plural(outstanding)}`,
+      msg: { cure: { circle: c.id, debtor: p.seat, creditor: d.creditor, expected_outstanding: d.amount } },
+      funds: outstanding,
+      gas: 450_000n,
+      outstanding,
+      lines: [
+        `You pay ${who(d.creditor)} directly, up to the ${plural(outstanding)} still outstanding. A larger payment is refused.`,
+        `The transaction states the outstanding balance you saw (${plural(outstanding)}). If it has changed, for example because an earlier attempt already went through, the contract rejects the payment. The network fee for a rejected transaction still applies.`,
+        'Your ME ID stays blocked from new borrowing after a missed repayment, even once it is fully repaid.',
+      ],
+    })
+  }
+  if (p.finished) return actions
   const t = c.round
   const open = now <= c.cutoff
   const me = c.seats[p.seat]
-  const who = (seat: number) => nameOf(c.seats[seat].did)
-  const n = (v: bigint | string) => `${units(v)} ${BigInt(v) === 100_000n ? 'unit' : 'units'}`
+  const n = plural
 
   if (open && p.seat > t && !me.deposited && !me.exited) {
     const fundsPayee = p.seat > t ? (BigInt(c.seats[t].limit) < BigInt(me.limit) ? BigInt(c.seats[t].limit) : BigInt(me.limit)) : 0n
@@ -108,7 +138,7 @@ export function actionsFor(view: CircleView, did: string, now: number, nameOf: (
           : fundsPayee > 0n
             ? `If every required member saves this turn, ${n(fundsPayee)} of it is advanced to ${who(t)}, who then owes it back to you on your turn.`
             : `None of it is advanced this turn: your limit with ${who(t)} is zero.`,
-        `Intake closes at ${new Date(c.cutoff * 1000).toLocaleTimeString()}. A late payment is refused, not taken.`,
+        `Payments close at ${when(c.cutoff)}. A late payment is refused, not taken.`,
       ],
     })
   }
@@ -123,22 +153,7 @@ export function actionsFor(view: CircleView, did: string, now: number, nameOf: (
       gas: 450_000n,
       lines: [
         `You pay back ${amount(BigInt(due.amount))} of the advance you received, to ${who(t)}, whose turn this is.`,
-        `Missing this by ${new Date(c.cutoff * 1000).toLocaleTimeString()} stops new advances in this circle and blocks your ME ID from borrowing in any Eranos circle.`,
-      ],
-    })
-  }
-
-  for (const d of view.debts.filter((d) => d.overdue && d.debtor === p.seat)) {
-    actions.push({
-      kind: 'cure',
-      title: `Pay ${who(d.creditor)} the overdue ${n(d.amount)}`,
-      msg: { cure: { circle: c.id, debtor: p.seat, creditor: d.creditor, expected_outstanding: d.amount } },
-      funds: BigInt(d.amount),
-      gas: 450_000n,
-      lines: [
-        `You pay ${amount(BigInt(d.amount))} to ${who(d.creditor)}, clearing this overdue debt.`,
-        `The transaction states the balance you expect to clear (${n(d.amount)}). If it has changed, for example because an earlier attempt already went through, it is refused and nothing is charged twice.`,
-        'Repaying does not reopen borrowing in this pilot.',
+        `Missing this by ${when(c.cutoff)} stops new advances in this circle and blocks your ME ID from borrowing in any Eranos circle.`,
       ],
     })
   }
@@ -151,7 +166,7 @@ export function actionsFor(view: CircleView, did: string, now: number, nameOf: (
       funds: 0n,
       gas: 450_000n,
       lines: [
-        `Moves your ${amount(p.retained)} of savings that were never advanced to anyone into your withdrawable balance.`,
+        `Credits your ${amount(p.retained)} of savings that were never advanced to anyone. A separate withdrawal then sends them to your wallet.`,
         p.owedToYou > 0n
           ? `You stay owed ${n(p.owedToYou)} by earlier members; any repayment still reaches you.`
           : 'Nobody owes you anything in this circle.',
@@ -168,8 +183,11 @@ export function actionsFor(view: CircleView, did: string, now: number, nameOf: (
       funds: 0n,
       gas: 900_000n,
       lines: [
-        `Turn ${t + 1} has closed for payments. Anyone can settle it; it moves no money of yours.`,
-        `${who(t)} is credited their own savings, any repayments received and, if every required member saved and nobody involved is overdue anywhere, their agreed advance of ${n(c.seats[t].advance)}.`,
+        `Turn ${t + 1} closed for payments at ${when(c.cutoff)}. Anyone can settle it. No deposit is attached; you pay only the network fee.`,
+        c.savings_only
+          ? `${who(t)} is credited their own savings and any repayments received. No advance can be paid: the circle is savings-only.`
+          : `${who(t)} is credited their own savings and any repayments received. The agreed advance of ${n(c.seats[t].advance)} is paid only if every member funding it saved this turn and nobody involved is overdue in any Eranos circle; otherwise it is withheld.`,
+        'Any repayment due this turn that has not arrived is recorded as missed, which makes the circle savings-only and blocks the borrower.',
       ],
     })
   }

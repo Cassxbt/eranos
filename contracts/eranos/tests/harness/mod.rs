@@ -152,12 +152,13 @@ impl Chain {
     }
 
     pub fn set_record(&mut self, queried: &Addr, did: &str, controller: &Addr, active: bool, level: u8) {
-        const LEVELS: [&str; 5] = [
+        const LEVELS: [&str; 6] = [
             "KYC_LEVEL_NONE ",
             "KYC_LEVEL_ONE ",
             "KYC_LEVEL_TWO",
             "KYC_LEVEL_THREE",
             "KYC_LEVEL_FOUR",
+            "KYC_LEVEL_FIVE",
         ];
         self.deps.querier.records.insert(
             queried.to_string(),

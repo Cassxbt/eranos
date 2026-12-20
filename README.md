@@ -11,15 +11,20 @@ Eranos makes that lending explicit, agreed and bounded:
 - The first missed repayment stops all new advances in that circle. Waiting savers can then take back savings that were never advanced.
 - One ledger keyed by **ME ID**, not wallet, caps each person's unsecured advances across all circles. A missed repayment blocks that ME ID from borrowing in every circle.
 
-**Live on ME Hub testnet (`mechain_400-1`)**, with no admin: contract `me1954xuh6mlrtm3l85gmhnf6ekx3npa2g0x6vcu722zfjuemm0la6sudk3aj`, code `212`.
-**Verify it yourself:** run the app and open `/#/proof`. It replays the contract's whole history from a public node, with no wallet. Or follow the transactions below.
+**Judge path, no wallet:** run the app (below), take Dara's seat on the overview and change her limit, press *Watch the refusal*, then open `/#/proof` for one verdict over the deployed code, every approval, every recorded receipt and every payment.
+
+**Live on ME Hub testnet (`mechain_400-1`)**, with no admin: contract `me1wfk0s3q0nggwj6rkmy7eqs4g0wnyzsgfzk4u8f5tc6v7kvewaejqyalggx`, code `216`.
+**Verify it yourself:** run the app and open `/#/proof`, or follow the transactions below.
 
 | Status | What |
 |---|---|
 | Live on public testnet | Contract, ME ID gate, cross-circle cap, default latch, exit, cure guard, withdrawals. Every step below is a real transaction. |
-| Local | Member app and verifier (Vite + React). Run it with `npm run dev`. |
-| Tested, not on chain | ME ID moved to a new wallet (rebind) and an identity outage at draw time. Both are covered by contract tests against a mock of ME Hub's DID module. |
-| Not shipped | ME Pass in-app signing. It needs ME Open Platform mini-app onboarding. Gas sponsorship. |
+| Live on public testnet | A wallet with no ME ID is refused before it can propose a circle. |
+| Local | Member app, "choose your limit" simulation and wallet-free verifier (Vite + React). Run it with `npm run dev`. |
+| Simulation | Dara's limit choice. It runs the same settlement replay that verifies the chain, and matches the contract in all 192 Rust runs of `tests/choice.rs`. |
+| Built, signing unverified | Keplr signing from the app. Read-only until a run with a fresh wallet is recorded. |
+| Tested, not on chain | ME ID moved to a new wallet, KYC level below 2, a downgraded or inactive ID, and an identity outage at draw time, against a mock of ME Hub's DID module. |
+| Not shipped | ME Pass in-app signing (needs ME Open Platform mini-app onboarding). Gas sponsorship. |
 
 ## The story on chain
 
@@ -28,35 +33,37 @@ One unit is 100,000 umec (0.001 test MEC); contribution C = 10 units, cap = 10 u
 
 | # | Step | Result | Gas | Transaction |
 |---|---|---|---|---|
-| 1 | lock X (circle 1) | included | 330,231 | [`EF1DB6EEDA…`](https://www.explorer-testnet.me/en-US/transactions/EF1DB6EEDA532BEC8B8515A3E6369229AC257B3D940C9678E17DDDD55772CFF6) |
-| 2 | X round 1 deposit ben | included | 262,812 | [`F6C39D3303…`](https://www.explorer-testnet.me/en-US/transactions/F6C39D33030EE09B325960BF7099C71627873A0684CFCD044FBBCF6860D5DA25) |
-| 3 | X round 1 deposit chi | included | 259,801 | [`BE8064FD0A…`](https://www.explorer-testnet.me/en-US/transactions/BE8064FD0AD1341835EFCEC3BCF20513AF330104DF80BC9A4A602AE52D011DB1) |
-| 4 | X round 1 deposit dara | included | 259,970 | [`F6793689BC…`](https://www.explorer-testnet.me/en-US/transactions/F6793689BCCB3D7D4B93E0EE6BDE7566BF8A5044DFAF9F2B8D3F5D2FFB246904) |
-| 5 | X round 1 deposit eli | included | 260,137 | [`F6C1C65B06…`](https://www.explorer-testnet.me/en-US/transactions/F6C1C65B06A81DCEE1C9B12DC18816A8231EC479489D49A7A288214F64B058B2) |
-| 6 | X round 1 resolve: Ada draws 6 | included · credited 6 units, advance 6 | 274,316 | [`E547AC569E…`](https://www.explorer-testnet.me/en-US/transactions/E547AC569EA0CC759D48EAA98B50759E26D8A99416D2D161F32AC41C6CD0DC12) |
-| 7 | Ada withdraws her 6 | included · 6 units | 210,034 | [`F528E8B42E…`](https://www.explorer-testnet.me/en-US/transactions/F528E8B42E4584ED585FEA0FE9771AEF7EE9AF9FB31A3F080FC52F8A2B9B66A2) |
-| 8 | lock Y asking another 6: refused | **refused**: borrowing capacity exceeded for ME ID 2612197350455: in use 600000, requested 600000, cap 1000000 | 206,771 | [`31E0A384AF…`](https://www.explorer-testnet.me/en-US/transactions/31E0A384AF9945C2646D25483B4E2DF1D8E13B136A26170E287EFCF4C29B8B48) |
-| 9 | lock revised Y for 4 (circle 3) | included | 364,971 | [`9AB23D63D4…`](https://www.explorer-testnet.me/en-US/transactions/9AB23D63D417C88B817C8A7411484F4079FFC80468800E602DF4F0779DD4F6E6) |
-| 10 | X round 2 deposit chi | included | 260,187 | [`FF4710F23D…`](https://www.explorer-testnet.me/en-US/transactions/FF4710F23DE514C8F557703F357FC0987963951771E60C4DCF1C02D3D098B980) |
-| 11 | X round 2 deposit dara | included | 260,187 | [`066E46EC8C…`](https://www.explorer-testnet.me/en-US/transactions/066E46EC8C378F9A9AA51C76AC6E452942C67E33B05368EC9E5A4736D7E814AB) |
-| 12 | X round 2 deposit eli | included | 260,155 | [`B05CE98E93…`](https://www.explorer-testnet.me/en-US/transactions/B05CE98E933864FAE93AF476207F6AAC99D0BC042CB52A36484051ECBDCE9D08) |
-| 13 | Y round 1 deposit ben | included | 260,137 | [`E1AD3EC0FF…`](https://www.explorer-testnet.me/en-US/transactions/E1AD3EC0FF8AB8BCD248DFBA54B1FD0327C2F4D9152822CC8C29211AECCF3903) |
-| 14 | Y round 1 deposit chi | included | 260,304 | [`C6B34BEB74…`](https://www.explorer-testnet.me/en-US/transactions/C6B34BEB7447E78DC68484081F3170C40AF3DD6222446046ABB946AB0A0CE39A) |
-| 15 | Y round 1 deposit dara | included | 260,473 | [`61E5142F7C…`](https://www.explorer-testnet.me/en-US/transactions/61E5142F7CE02154D471E96F63DAAD7067590C6216DB6F5023BDED62E9229729) |
-| 16 | Y round 1 deposit eli | included | 260,672 | [`0C34483974…`](https://www.explorer-testnet.me/en-US/transactions/0C3448397490A5EE4A1424586131FF998A42E0C652E3D43D3795BB3B80B7E026) |
-| 17 | Y round 1 resolve: Ada refused | included · credited 0 units, advance 0 · **advance refused**: recipient ME ID 2612197350455 has an overdue repayment | 253,024 | [`08882EABA6…`](https://www.explorer-testnet.me/en-US/transactions/08882EABA645BD3BD11E3CAC9DCE257FB503E6DB8CC655276B0BA293E5303D95) |
-| 18 | X round 2 resolve: miss latches savings-only | included · credited 8 units, advance 0 · **advance refused**: circle is savings-only after a missed repayment · **missed repayment → savings-only** | 265,391 | [`F7D7AE0947…`](https://www.explorer-testnet.me/en-US/transactions/F7D7AE0947F13E5DA77A4D1C1C06A946CCC8CB08DBB6B1D8EECEB611AD1525F6) |
-| 19 | Ben withdraws his 8 | included · 8 units | 209,965 | [`5FBBF569AD…`](https://www.explorer-testnet.me/en-US/transactions/5FBBF569AD7D4D377BFF0453CE45B0621771F337C542905EF9356D5324C49704) |
-| 20 | Eli exits X with his 20 | included · 20 units | 244,660 | [`AE55B4869E…`](https://www.explorer-testnet.me/en-US/transactions/AE55B4869E6F6E40D6FBA2D24F3100426A92EEDEC7AC283045B99FD37F5A65B3) |
-| 21 | Eli withdraws | included · 20 units | 209,967 | [`B0B8658267…`](https://www.explorer-testnet.me/en-US/transactions/B0B86582670A366D9E40E56BAA12937B298E3A66A9E334D795DD85892FC42156) |
-| 22 | Ada repays 1 of the 2 she owes Ben | included · 1 units | 234,535 | [`7A402508EE…`](https://www.explorer-testnet.me/en-US/transactions/7A402508EEA81181F8A3A983117178C939C576B652BF0909E131EC19568333A1) |
-| 23 | retry with stale balance: refused | **refused**: outstanding balance changed: expected 200000, actual 100000 | 219,935 | [`69B643BC2C…`](https://www.explorer-testnet.me/en-US/transactions/69B643BC2CCD30B6663B2EA4BC5EAE7B9DC2A45E1C7711B0C57C4A460C24B4F9) |
-| 24 | Ben withdraws the 1 | included · 1 units | 209,962 | [`CEC7985265…`](https://www.explorer-testnet.me/en-US/transactions/CEC798526568751EE1AF6202062B812BFAF6F70CF4EA34E4062938D3CE5B19FC) |
+| 1 | a wallet with no ME ID proposes: refused | **refused**: no usable ME ID for me1hyqr23dgdnkmnsn64nfl2utfna8rlsezj07x5n: Generic error: Querier contract error: codespace: did, code: 111 | 222,014 | [`A69E3BBFFD…`](https://www.explorer-testnet.me/en-US/transactions/A69E3BBFFD686732A4514026031248519770673A977E7F8FEC99BC89090C5D18) |
+| 2 | lock X (circle 1) | included | 330,207 | [`7FE39D35B9…`](https://www.explorer-testnet.me/en-US/transactions/7FE39D35B94069F3E4FE2FD106C4785710433DF041D72D89676B4D14D1B89055) |
+| 3 | X round 1 deposit ben | included | 262,788 | [`B2539EFE8E…`](https://www.explorer-testnet.me/en-US/transactions/B2539EFE8E39B340B8B6065A7BC2A834A9D99E0CC322DACC470070A862471EB5) |
+| 4 | X round 1 deposit chi | included | 259,777 | [`E50B80EBD3…`](https://www.explorer-testnet.me/en-US/transactions/E50B80EBD3D38DDB3D88FA3F8ADE56287C08B81D1A8E389D3295F65010D1313D) |
+| 5 | X round 1 deposit dara | included | 259,946 | [`481E67DF6C…`](https://www.explorer-testnet.me/en-US/transactions/481E67DF6CE148FCF63E5F6136FFC4323D5B692B998F48D18FE9EADDBD08C860) |
+| 6 | X round 1 deposit eli | included | 260,113 | [`B7EA992393…`](https://www.explorer-testnet.me/en-US/transactions/B7EA992393CF4FDBE87AE86F62D75B1236884B3BE8BF50E77A3B5DA589A50065) |
+| 7 | X round 1 resolve: Ada draws 6 | included · credited 6 units, advance 6 | 274,292 | [`3C00F72300…`](https://www.explorer-testnet.me/en-US/transactions/3C00F723008422D31F23FCDFBB8021AA2714C437AF2D4A895E82C76097A9DAAE) |
+| 8 | Ada withdraws her 6 | included · 6 units | 210,010 | [`5C320F09D7…`](https://www.explorer-testnet.me/en-US/transactions/5C320F09D7ADB0AB5686A636501E94CB1DBA9FBD103735F1BC9C9230E644AFF1) |
+| 9 | lock Y asking another 6: refused | **refused**: borrowing capacity exceeded for ME ID 2612197350455: in use 600000, requested 600000, cap 1000000 | 206,747 | [`0260E3B5DD…`](https://www.explorer-testnet.me/en-US/transactions/0260E3B5DD0C28593312A8AF7252C37FEB7B47301C08084DD589A86331970CE2) |
+| 10 | lock revised Y for 4 (circle 3) | included | 364,947 | [`F3BD2BDF99…`](https://www.explorer-testnet.me/en-US/transactions/F3BD2BDF997CE7475881F071357BE6B74AEBEC6B3703414A74B483F2A1D533AB) |
+| 11 | X round 2 deposit chi | included | 260,163 | [`92B21FC2D1…`](https://www.explorer-testnet.me/en-US/transactions/92B21FC2D1A8A0019FE157829134AC48EE70EDADF6A2D06CF7A474B2358F892C) |
+| 12 | X round 2 deposit dara | included | 260,163 | [`2AE0EDE83D…`](https://www.explorer-testnet.me/en-US/transactions/2AE0EDE83D3A7670379B30EE7CECA782BBF5711AA5F70A394B30FA828FA55361) |
+| 13 | X round 2 deposit eli | included | 260,131 | [`8E1401B53A…`](https://www.explorer-testnet.me/en-US/transactions/8E1401B53AB0D386164A63D9569F09ED3810E936E513A9D635E8B2ED8386E3A9) |
+| 14 | Y round 1 deposit ben | included | 260,113 | [`DE4325CE9D…`](https://www.explorer-testnet.me/en-US/transactions/DE4325CE9D3841F10A0592F0AFAC83FB857CB57268A7F1BEA29967CCD55C6070) |
+| 15 | Y round 1 deposit chi | included | 260,280 | [`0CE9D38B56…`](https://www.explorer-testnet.me/en-US/transactions/0CE9D38B56093CBEC5ECA18BE288BE716D496FF7D6585817BD3C8138E4FC25E9) |
+| 16 | Y round 1 deposit dara | included | 260,449 | [`C8B669FB49…`](https://www.explorer-testnet.me/en-US/transactions/C8B669FB495EFD97134F220D156F5F92BF38F33F1AA6708FE4B9BF62387BEA28) |
+| 17 | Y round 1 deposit eli | included | 260,648 | [`B720B1560F…`](https://www.explorer-testnet.me/en-US/transactions/B720B1560FF320E0A38060E074E08ED8FF2CC4089CE1FF9726180F3FF2126950) |
+| 18 | Y round 1 resolve: Ada refused | included · credited 0 units, advance 0 · **advance refused**: recipient ME ID 2612197350455 has an overdue repayment | 253,000 | [`8D83202829…`](https://www.explorer-testnet.me/en-US/transactions/8D8320282912DEFF7B593CB8602071D71BDE24BA1652F97E3FD2DB0F405B2660) |
+| 19 | X round 2 resolve: miss latches savings-only | included · credited 8 units, advance 0 · **advance refused**: circle is savings-only after a missed repayment · **missed repayment → savings-only** | 265,367 | [`3B5478222D…`](https://www.explorer-testnet.me/en-US/transactions/3B5478222D48F8630D018A20F0E79ABE594E6B6A2DA4497FB3D90FC47C565B74) |
+| 20 | Ben withdraws his 8 | included · 8 units | 209,941 | [`BC8E233243…`](https://www.explorer-testnet.me/en-US/transactions/BC8E233243836BFFEC5A276E1E73D223B4CBCC49E9F5BF2A7D941AAE84D17218) |
+| 21 | Eli exits X with his 20 | included · 20 units | 245,643 | [`342144AFD2…`](https://www.explorer-testnet.me/en-US/transactions/342144AFD22872DBF7F0A41C6B82E27F3C05D951E206CA8E56224CBE4899CF95) |
+| 22 | Eli withdraws | included · 20 units | 209,943 | [`A37A4B42F4…`](https://www.explorer-testnet.me/en-US/transactions/A37A4B42F43DAC5CFEA68A2193A529931773FD49B5E2BB12073B0320894865DE) |
+| 23 | Ada repays 1 of the 2 she owes Ben | included · 1 units | 234,511 | [`79DA1D505D…`](https://www.explorer-testnet.me/en-US/transactions/79DA1D505D3E5AA026027CE3C1918E5A54D7DD5BB14E47E7798D233C5721FEC2) |
+| 24 | retry with stale balance: refused | **refused**: outstanding balance changed: expected 200000, actual 100000 | 219,911 | [`6E593CB356…`](https://www.explorer-testnet.me/en-US/transactions/6E593CB3568C04D5B2E6C82845BA2808C088F9851B51E61929AAC6447F01FBCD) |
+| 25 | Ben withdraws the 1 | included · 1 units | 209,938 | [`4E61477263…`](https://www.explorer-testnet.me/en-US/transactions/4E61477263469ECD7599DC68C8E8B48A981907314F65C5563792D629767F8197) |
 <!-- story:end -->
 
-Two refusals matter, and they are different:
-1. **Capacity.** Ada's second circle is refused at lock because 6 + 6 exceeds her cap of 10. The whole lock reverts and nothing is reserved.
-2. **Delinquency.** After Ada misses Ben's repayment in circle X, circle Y settles successfully but refuses to pay out her advance, even though every Y member deposited. This happens even if Y settles before X, because a missed deadline counts as soon as intake closes.
+Three refusals matter, and they are different:
+1. **Identity.** A wallet with no ME ID cannot propose a circle. The contract asks ME Hub's identity module, inside the transaction.
+2. **Capacity.** Ada's second circle is refused at lock because 6 + 6 exceeds her cap of 10. The whole lock reverts and nothing is reserved. A revised circle asking 4 then locks.
+3. **Delinquency.** After Ada misses Ben's repayment in circle X, circle Y settles successfully but withholds her 4, even though every Y member deposited. Y settled before X had recorded the miss: a missed deadline counts as soon as intake closes, so waiting for the first circle to settle would have been too late.
 
 ## Why it needs ME ID
 
@@ -65,7 +72,13 @@ Replace the ME ID with a wallet address, and nothing above holds:
 - one person takes two seats;
 - a stale wallet keeps acting after the ME ID moves to another wallet.
 
-The contract reads ME Hub's `x/did` module directly through the CosmWasm Stargate allow-list (`/metaearth.did.Query/Did`). It requires an active ME ID at the configured KYC level, and requires that the ID's current wallet is the signer. That last check matters because ME Hub keeps answering for an old address after the ID moves to a new wallet. The test `debt_and_capacity_follow_the_me_id_not_the_wallet` fails if positions are keyed by wallet.
+The contract reads ME Hub's `x/did` module directly through the CosmWasm Stargate allow-list (`/metaearth.did.Query/Did`):
+- **to propose, approve or lock:** an active ME ID at KYC level 2 or above (this deployment), whose current wallet is the signer;
+- **before any advance:** the recipient and every member funding it still hold active ME IDs bound to their wallets, and nobody involved is overdue in any circle;
+- **to withdraw:** only the ME ID's current active wallet;
+- **to settle or repay:** anyone, so a round can never be held hostage.
+
+The wallet check matters because ME Hub keeps answering for an old address after the ID moves to a new wallet. The test `debt_and_capacity_follow_the_me_id_not_the_wallet` fails if positions are keyed by wallet.
 
 ## How a circle works
 
@@ -93,13 +106,15 @@ For members i before j, member j advances `x(i,j) = min(q_i, q_j)` to member i. 
 cd app && npm ci && npm run dev    # then open the printed URL at /#/proof
 ```
 
-The proof page:
-- checks the on-chain code checksum against the published build and confirms there is no admin;
-- reads every indexed transaction and detects pagination gaps;
-- replays each deposit, repayment and settlement with its own arithmetic (`app/src/replay.ts`);
-- compares the result with the contract's events, its live state and the bank balance it actually holds.
+The proof page gives one verdict, **Verified**, **Mismatch** or **Incomplete**, over six groups of checks (`app/src/verify.ts`):
+- **deployment:** instantiated code id, no admin, on-chain checksum against the published build, configuration;
+- **history coverage:** every indexed transaction read, no repeated pages, every proposal accounted for, batched transactions reported rather than replayed;
+- **agreements:** each proposal's SHA-256 terms digest recomputed, approvals and revocations applied in order, every member's approval present before the lock;
+- **recorded run:** every transaction in the run log re-fetched, with the same signer, message, funds, outcome, refusal reason and contract events;
+- **accounting replay:** every deposit, repayment, settlement, exit, cure and withdrawal recomputed with its own arithmetic (`app/src/replay.ts`);
+- **live state:** circles, debts, deadlines, each ME ID's ledger, contract books and the bank balance, read between two blocks with no Eranos transaction in between.
 
-Two built-in tampering tests must fail: adding 1 umec to one deposit, and swapping two withdrawal recipients. A dead node is shown as unavailable, never as a green check.
+Any contradiction is a mismatch; any missing evidence is incomplete; only complete, matching evidence is verified. Four built-in manipulations must turn it red: one extra umec on a deposit, two swapped withdrawal recipients, and one removed approval. `npm test` runs these and twelve more against a captured copy of the chain data (`app/test/verify.test.ts`).
 
 ## Tests
 
@@ -112,6 +127,9 @@ cd contracts/eranos && cargo test --release
 | `tests/vectors.rs` | 22 | Scenarios A-G from the design brief, with exact amounts: healthy turns, Ada's default, Eli's exit, partial and third-party recovery, the stale-balance guard, the cap refusal followed by the delinquency refusal in both settlement orders, intake-window edges, payment shape, missing funders, formation rules |
 | `tests/identity.rs` | 8 | No ME ID, low KYC level and inactive IDs refused; stale wallet refused after a rebind; debt and cap follow the ME ID; a rebind before a member's turn keeps their advance; an identity outage cancels a draw without recording a default; coins sent straight to the contract are reported as surplus |
 | `tests/review_findings.rs` | 8 | Adversarial review: five reproduced defects now fixed (rebind before turn, unbounded interval, `u64::MAX` interval, inactive funder, no surplus reporting), out-of-range indices, zero and multi-coin payments, and hostile histories with rebinds, lapses and out-of-order settlement |
+| `tests/release_review.rs` | 6 | Release review: KYC level 5 accepted, oversized contributions refused instead of overflowing, unsafe instantiation refused, only a listed member may propose, exiting frees the member's circle slot, and 15 seats in four overlapping circles settle exactly |
+| `tests/independent_astra.rs` | 5 | Independent review: a missing zero-limit member does not cancel a draw, KYC is checked at formation, a finished circle can still be repaid, late settlement extends the calendar, stray coins stay reported as surplus |
+| `tests/choice.rs` | 1 (192 runs) | Dara's limit of 0, 1 or 2 under all 64 repayment patterns; writes the vectors the app's simulator must reproduce |
 | `tests/random_histories.rs` | 1 (2,000 seeded runs) | About 57,000 random calls; every invariant holds after each one |
 | unit | 2 | Enum decoding, including the proto's trailing-space names; the protobuf request encoding |
 
@@ -122,9 +140,28 @@ After every call, accepted or rejected, the test harness checks:
 - a rejected call changes nothing;
 - no event attribute is empty (wasmd rejects them).
 
+The app has its own suite:
+
+```sh
+cd app && npm ci && npm test       # simulator vs the 192 contract runs; 17 proof-verdict cases
+npm run typecheck && npm run lint && npm run build
+```
+
+## Reproduce the contract build
+
+```sh
+cd contracts/eranos
+RUSTC_BOOTSTRAP=1 RUSTFLAGS="-C target-cpu=mvp -C link-arg=--allow-undefined" \
+  cargo build --release --locked --lib --target wasm32-unknown-unknown -Zbuild-std=std,panic_abort
+shasum -a 256 target/wasm32-unknown-unknown/release/eranos.wasm   # compare with artifacts/checksums.txt
+```
+
+This needs a stable Rust toolchain with the `wasm32-unknown-unknown` target and `rust-src` (`rustup target add wasm32-unknown-unknown && rustup component add rust-src`). The checksum in `artifacts/checksums.txt` was produced on macOS (aarch64) with rustc 1.99.1; the deployed code reports the same checksum, which `/#/proof` checks.
+
 ## Run the testnet story yourself
 
 ```sh
+export MED=/path/to/med                # an ME Hub v2.0.20 binary; only needed to write to the chain
 ./scripts/deploy-testnet.sh          # store and instantiate with no admin
 python3 -I scripts/scenario.py       # five members, two circles, cap refusal, default, exit, cure
 python3 -I scripts/export-evidence.py
@@ -144,6 +181,9 @@ Our November registration described pooled payouts with holdbacks, everyone cont
 ## Limits
 
 - Pilot on testnet; not audited. Do not hold real savings in it.
+- A round lasts at most 30 days, but a round only ends when someone settles it, so a late settlement extends the calendar.
+- Withdrawals need the ME ID's current, active wallet. If the issuer marks an ID inactive, its holder waits until it is active again.
+- Every transaction costs a network fee, refused ones included. With demo amounts of 0.001 MEC the fees are large relative to the principal; they are not part of the circle's accounting.
 - The cap is per deployment. It does not see other apps, other contracts or duplicate real-world identities.
 - Advances are small by design: at most 20% of each contribution per pair. Later members carry risk with no financial return, like the late seats of any savings circle.
 - The verifier trusts the public node for availability. It is not a light client, and an ME ID's past status cannot be recovered from message history alone.
@@ -152,8 +192,8 @@ Our November registration described pooled payouts with holdbacks, everyone cont
 ## Layout
 
 ```
-contracts/eranos/   CosmWasm contract (Rust), 41 tests including 2,000 random histories and an adversarial suite
-app/                member app and wallet-free verifier (React, TypeScript)
+contracts/eranos/   CosmWasm contract (Rust), 53 tests including 2,000 random histories and two independent review suites
+app/                member app, limit simulator and wallet-free verifier (React, TypeScript), with its own tests
 scripts/            testnet deploy, scenario runner, evidence export
 artifacts/          wasm, checksums, deployment record, per-transaction run logs
 docs/DECISIONS.md   implementation decisions and why

@@ -1,7 +1,8 @@
 # Source from bash: shared settings for driving the ME Hub public testnet with the local med CLI.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-export DYLD_LIBRARY_PATH="$ROOT/../localnet/bin"
-MED="$ROOT/../localnet/bin/med"
+# MED points at an ME Hub v2.0.20 `med` binary; defaults to the one built next to this repo.
+MED="${MED:-$ROOT/../localnet/bin/med}"
+export DYLD_LIBRARY_PATH="$(dirname "$MED")"
 CHAIN_ID=mechain_400-1
 RPC=https://beta-hub-26657.explorer-testnet.me:443
 LCD=https://beta-hub-1317.explorer-testnet.me

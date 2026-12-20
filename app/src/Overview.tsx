@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { buildStory, circleViewOf, loadChain, nameOf, type Chain } from './history'
+import { units } from './chain'
+import { Choose } from './Choose'
+import { buildStory, circleViewOf, loadChain, nameOf, type Chain, type Step } from './history'
 import { Ring } from './Ring'
 import { StoryPlayer } from './StoryPlayer'
 
@@ -10,6 +12,64 @@ const MECHANISM = [
   ['A default follows the person', 'One ledger keyed to ME ID, not wallet, caps each person across every circle and blocks a defaulter everywhere, whichever wallet they use.'],
 ]
 
+const utc = (seconds: number) => new Date(seconds * 1000).toISOString().slice(11, 19)
+
+/**
+ * The decisive moment, found in the chain history rather than scripted: one circle withholds an
+ * advance because its recipient is overdue in another circle that has not yet recorded the miss.
+ */
+function TwoCircles({ chain, steps }: { chain: Chain; steps: Step[] }) {
+  const withheld = chain.txs.find((t) => 'resolve' in t.msg && /overdue/.test(t.attrs.draw_refused ?? ''))
+  const missed = chain.txs.find((t) => 'resolve' in t.msg && t.attrs.missed && withheld && t.height >= withheld.height)
+  const end = steps.at(-1)
+  if (!withheld || !missed || !end) return null
+  const y = withheld.msg.resolve.circle as number
+  const x = missed.msg.resolve.circle as number
+  const before = steps.find((s) => s.hash === withheld.hash)?.state.circles.get(x)
+  const xView = circleViewOf(end.state, x)
+  const yView = circleViewOf(end.state, y)
+  if (!before || !xView || !yView) return null
+  const borrower = nameOf(withheld.attrs.payee_did)
+  const firstDraw = chain.txs.find((t) => 'resolve' in t.msg && t.msg.resolve.circle === x && BigInt(t.attrs.drawn ?? '0') > 0n)
+  const overdue = xView.debts.filter((d) => d.overdue).reduce((s, d) => s + BigInt(d.amount), 0n)
+  const reserved = yView.circle.seats[Number(withheld.attrs.payee)].advance
+  return (
+    <div className="two-circles">
+      <p className="micro">One ME ID, two circles, read from chain</p>
+      <div className="two-rings">
+        <figure>
+          <Ring view={xView} nameOf={nameOf} blocked={end.state.blocked} size={230} compact />
+          <figcaption>
+            <span className="micro">Circle {x}</span>
+            <strong className="mono">{units(firstDraw?.attrs.drawn ?? '0')}</strong> advanced to {borrower}
+            <span className="warn">{units(overdue)} still overdue</span>
+          </figcaption>
+        </figure>
+        <figure>
+          <Ring view={yView} nameOf={nameOf} blocked={end.state.blocked} size={230} compact />
+          <figcaption>
+            <span className="micro">Circle {y}</span>
+            <strong className="mono">{units(reserved)}</strong> reserved for {borrower}
+            <span className="warn">{units(withheld.attrs.drawn)} released</span>
+          </figcaption>
+        </figure>
+      </div>
+      <ol className="moments">
+        <li>
+          <span className="mono">{utc(before.cutoff)}</span> Circle {x}'s deadline passes. {borrower} has not repaid.
+        </li>
+        <li className="moment-key">
+          <span className="mono">{utc(withheld.time)}</span> Circle {y} settles first and withholds {borrower}'s {units(reserved)}.
+        </li>
+        <li>
+          <span className="mono">{utc(missed.time)}</span> Circle {x} records the miss, {missed.time - withheld.time} s later.
+        </li>
+      </ol>
+      <p className="dim small">Times are UTC block times. The shared ledger knew before the first circle had settled.</p>
+    </div>
+  )
+}
+
 export function Overview() {
   const [chain, setChain] = useState<Chain | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -19,8 +79,14 @@ export function Overview() {
       .catch((e) => setError((e as Error).message))
   }, [])
   const steps = useMemo(() => (chain ? buildStory(chain) : []), [chain])
-  const now = steps.at(-1)
-  const live = now ? circleViewOf(now.state, 1) : undefined
+  const [focus, setFocus] = useState<{ index: number; at: number }>()
+  const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const watch = () => {
+    const withheld = chain?.txs.find((t) => 'resolve' in t.msg && /overdue/.test(t.attrs.draw_refused ?? ''))
+    const index = withheld ? steps.findIndex((s) => s.hash === withheld.hash) : -1
+    if (index >= 0) setFocus({ index, at: Date.now() })
+    go('story')
+  }
 
   return (
     <>
@@ -28,41 +94,26 @@ export function Overview() {
         <div className="hero-copy rise">
           <p className="eyebrow">Savings circles on ME Network</p>
           <h1>
-            Someone in every circle stops paying. Now you know <em>exactly</em> what it costs you.
+            When someone stops paying, you already know <em>exactly</em> what you can lose.
           </h1>
           <p className="lede">
             In a savings circle, early recipients are paid with the savings of members still waiting. Eranos lets each member choose how much of their
-            savings can be used that way, records every unit to the person who owes it, and caps each ME ID across every circle.
+            savings can be used that way, records every unit against the ME ID that owes it, and caps and blocks each ME ID across every circle.
           </p>
           <div className="hero-actions">
-            <a href="#/app" className="button button-brass">
-              Open the app
-            </a>
-            <a href="#/proof" className="button button-line">
-              Verify it on chain
+            <button className="button button-brass" onClick={() => go('choose')}>
+              Choose your limit
+            </button>
+            <button className="button button-line" onClick={watch}>
+              Watch the refusal
+            </button>
+            <a href="#/proof" className="text-link">
+              Verify it on chain →
             </a>
           </div>
         </div>
         <div className="hero-ring rise rise-2">
-          {live && now ? (
-            <>
-              <Ring view={live} nameOf={nameOf} blocked={now.state.blocked} size={460} />
-              <div className="legend">
-                <span className="micro">Circle 1, live on chain now</span>
-                <span>
-                  <i className="lg lg-gold" /> owed back on a later turn
-                </span>
-                <span>
-                  <i className="lg lg-coral" /> overdue
-                </span>
-                <span>
-                  <i className="lg lg-shield" /> chose to advance nothing
-                </span>
-              </div>
-            </>
-          ) : (
-            <div className="skeleton ring-skeleton" aria-label="Reading the chain" />
-          )}
+          {chain ? <TwoCircles chain={chain} steps={steps} /> : error ? null : <div className="skeleton ring-skeleton" aria-label="Reading the chain" />}
         </div>
       </section>
       <ul className="facts rise rise-3">
@@ -70,25 +121,27 @@ export function Overview() {
           <strong>2</strong> refusals recorded on the public testnet
         </li>
         <li>
-          <strong>41</strong> contract tests and <strong>2,000</strong> random histories
+          <strong>53</strong> contract tests and <strong>2,000</strong> random histories
         </li>
         <li>
-          <strong>0</strong> admin keys: nobody can move members' money
+          <strong>0</strong> contract admins: the code can never be swapped
         </li>
       </ul>
 
-      <section className="section" aria-labelledby="story">
+      <Choose />
+
+      <section className="section" aria-labelledby="story-title" id="story">
         <div className="section-head">
-          <p className="eyebrow" id="story">
+          <p className="eyebrow" id="story-title">
             The real story, replayed from chain
           </p>
           <p className="section-note">
-            Five testnet ME IDs, two circles, every step a real transaction. Eli chose to advance nothing. Ada will miss a repayment. Press any chapter.
+            Five testnet ME IDs, two circles, every step a real transaction on ME Hub testnet. Eli chose to advance nothing. Ada will miss a repayment. Press any chapter.
           </p>
         </div>
         {error && <p className="warn">Could not read ME Hub: {error}. Nothing is shown as live.</p>}
         {!chain && !error && <div className="skeleton stage-skeleton" aria-label="Reading the chain" />}
-        {chain && <StoryPlayer steps={steps} />}
+        {chain && <StoryPlayer key={focus?.at ?? 0} steps={steps} start={focus?.index} />}
       </section>
 
       <section className="section mechanism" aria-labelledby="how">

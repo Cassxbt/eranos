@@ -38,6 +38,7 @@ interface RSeat {
   limit: bigint
   advance: bigint
   reserved: bigint
+  drawn: bigint
   saved: bigint
   deposits: number
   deposited: boolean
@@ -138,6 +139,7 @@ export function replay(
             limit: t.limits[i],
             advance: adv[i],
             reserved: adv[i],
+            drawn: 0n,
             saved: 0n,
             deposits: 0,
             deposited: false,
@@ -162,8 +164,13 @@ export function replay(
         break
       }
       case 'deposit': {
-        const c = state.circles.get(body.circle)!
-        const s = c.seats.find((x) => x.did === didOf(tx.sender))
+        const c = state.circles.get(body.circle)
+        if (!c) {
+          checks.push({ tx: tx.hash, label: `deposit into circle ${body.circle}`, status: 'unverifiable', detail: 'circle not in replay' })
+          break
+        }
+        // Which seat a wallet held at that block comes from the contract's event; the amount and round are recomputed.
+        const s = tx.attrs.seat !== undefined ? c.seats[Number(tx.attrs.seat)] : c.seats.find((x) => x.did === didOf(tx.sender))
         const ok = !!s && tx.funds === c.contribution && body.round === c.round
         if (s) {
           s.saved += tx.funds
@@ -174,7 +181,8 @@ export function replay(
         break
       }
       case 'repay': {
-        const c = state.circles.get(body.circle)!
+        const c = state.circles.get(body.circle)
+        if (!c) break
         const due = c.debts.get(key(body.debtor, body.round)) ?? 0n
         c.seats[body.debtor].repaid = true
         c.pending += tx.funds
@@ -182,7 +190,11 @@ export function replay(
         break
       }
       case 'resolve': {
-        const c = state.circles.get(body.circle)!
+        const c = state.circles.get(body.circle)
+        if (!c) {
+          checks.push({ tx: tx.hash, label: `settle circle ${body.circle}`, status: 'unverifiable', detail: 'circle not in replay' })
+          break
+        }
         const t = body.round as number
         const n = c.seats.length
         let received = 0n
@@ -229,6 +241,7 @@ export function replay(
             }
             drawn = payee.advance
             payee.reserved = 0n
+            payee.drawn = drawn
           }
         }
         const releasing = c.savingsOnly ? c.seats.map((_, i) => i).filter((i) => i >= t) : [t]
@@ -264,19 +277,22 @@ export function replay(
         break
       }
       case 'exit': {
-        const c = state.circles.get(body.circle)!
-        const s = c.seats.find((x) => x.did === didOf(tx.sender))
+        const c = state.circles.get(body.circle)
+        if (!c) break
+        const s = tx.attrs.seat !== undefined ? c.seats[Number(tx.attrs.seat)] : c.seats.find((x) => x.did === didOf(tx.sender))
         const amount = s?.saved ?? 0n
         if (s) {
           add(state.claimable, s.did, amount)
           s.saved = 0n
           s.exited = true
+          state.active.get(s.did)?.delete(c.id)
         }
         expect(tx, `circle ${c.id} exit`, c.savingsOnly && tx.attrs.amount === amount.toString(), `${amount} umec of unadvanced savings released`)
         break
       }
       case 'cure': {
-        const c = state.circles.get(body.circle)!
+        const c = state.circles.get(body.circle)
+        if (!c) break
         const k = key(body.debtor, body.creditor)
         const outstanding = c.arrears.get(k) ?? 0n
         const remaining = outstanding - tx.funds
@@ -289,11 +305,12 @@ export function replay(
         break
       }
       case 'withdraw': {
-        const did = didOf(tx.sender) ?? ''
+        // The contract names the ME ID it paid; a rebound wallet withdraws for the same ID.
+        const did = tx.attrs.did ?? didOf(tx.sender) ?? ''
         const amount = state.claimable.get(did) ?? 0n
         state.claimable.set(did, 0n)
         const send = tx.sends[0]
-        const ok = tx.sends.length === 1 && send.to === tx.sender && send.amount === amount
+        const ok = tx.sends.length === 1 && send.to === tx.sender && send.amount === amount && tx.attrs.amount === amount.toString()
         expect(tx, `withdrawal by ME ID ${did}`, ok, `${amount} umec owed; bank sent ${send?.amount ?? 0n} to ${send?.to === tx.sender ? 'the signer' : 'another address'}`)
         break
       }
@@ -310,22 +327,4 @@ export function custodyOf(state: ReplayState): bigint {
   }
   for (const v of state.claimable.values()) total += v
   return total
-}
-
-export type Tamper = 'none' | 'plus-one' | 'swap-beneficiary'
-
-/** Local manipulations of the evidence. Each must make the replay fail. */
-export function tamper(txs: ReplayTx[], kind: Tamper): ReplayTx[] {
-  const copy = txs.map((t) => ({ ...t, sends: t.sends.map((s) => ({ ...s })) }))
-  if (kind === 'plus-one') {
-    const d = copy.find((t) => 'deposit' in t.msg)
-    if (d) d.funds += 1n
-  }
-  if (kind === 'swap-beneficiary') {
-    const w = copy.filter((t) => 'withdraw' in t.msg && t.sends.length === 1)
-    const a = w[0]
-    const b = w.find((t) => t.sends[0].amount !== a?.sends[0].amount)
-    if (a && b) [a.sends[0].to, b.sends[0].to] = [b.sends[0].to, a.sends[0].to]
-  }
-  return copy
 }

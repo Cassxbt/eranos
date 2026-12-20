@@ -1,180 +1,121 @@
-import { useEffect, useMemo, useState } from 'react'
-import {
-  DEPLOYMENT,
-  NETWORK,
-  balance,
-  codeChecksum,
-  contractHistory,
-  explorerTx,
-  shortHash,
-  smart,
-  txByHash,
-  units,
-  type TxResponse,
-} from './chain'
-import { custodyOf, normalize, replay, tamper, type Check, type ReplayTx, type Tamper, type Terms } from './replay'
-import type { AccountView, CircleView, CustodyView, ProposalView } from './types'
-import evidence from './evidence.json'
+import { useEffect, useState } from 'react'
+import { DEPLOYMENT, NETWORK, explorerTx, nodeTx, shortHash } from './chain'
+import { PINNED, RECORDED, loadInputs, receiptsFor } from './proof-load'
+import { GROUPS, TAMPERS, tamper, verify, type Check, type Inputs, type Result, type Status, type Tamper } from './verify'
 
-type Mark = 'recomputed' | 'mismatch' | 'unverifiable' | 'unavailable'
+const WORD: Record<Status, string> = { pass: 'Verified', mismatch: 'Mismatch', incomplete: 'Incomplete' }
+const SYMBOL: Record<Status, string> = { pass: '✓', mismatch: '✗', incomplete: '?' }
 
-const SYMBOL: Record<Mark, string> = { recomputed: '✓', mismatch: '✗', unverifiable: '?', unavailable: '–' }
-
-function StatusChip({ mark, children }: { mark: Mark; children?: React.ReactNode }) {
+function Chip({ status, children }: { status: Status; children?: React.ReactNode }) {
   return (
-    <span className={`chip chip-${mark}`}>
-      <span aria-hidden>{SYMBOL[mark]}</span> {children ?? mark}
+    <span className={`chip chip-${status}`}>
+      <span aria-hidden>{SYMBOL[status]}</span> {children ?? (status === 'pass' ? 'pass' : status)}
     </span>
   )
 }
 
-interface StoryStep {
-  label: string
-  txhash: string
-  expect: 'ok' | 'refused'
-  key?: boolean
-}
-
-interface Loaded {
-  checksum: string
-  admin: string
-  story: { step: StoryStep; tx?: TxResponse; error?: string }[]
-  txs: ReplayTx[]
-  fetched: number
-  total: number
-  terms: Map<number, Terms>
-  dids: Map<string, string>
-  live: { circles: CircleView[]; accounts: AccountView[]; custody: CustodyView; bank: bigint }
-}
-
-async function loadEverything(): Promise<Loaded> {
-  const [checksum, info] = await Promise.all([
-    codeChecksum(DEPLOYMENT.codeId),
-    fetch(`${NETWORK.lcd}/cosmwasm/wasm/v1/contract/${DEPLOYMENT.contract}`).then((r) => r.json()),
-  ])
-  const story = await Promise.all(
-    (evidence as StoryStep[]).map(async (step) => {
-      try {
-        return { step, tx: await txByHash(step.txhash) }
-      } catch (e) {
-        return { step, error: (e as Error).message }
-      }
-    }),
+export function Receipt({ hash }: { hash: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <span className="receipt">
+      <a className="mono small" href={explorerTx(hash)} target="_blank" rel="noreferrer" title="Meta Earth testnet explorer">
+        {shortHash(hash)}
+      </a>
+      <a className="small dim" href={nodeTx(hash)} target="_blank" rel="noreferrer" title="Raw receipt from the public ME Hub node">
+        JSON
+      </a>
+      <button
+        className="link small dim"
+        onClick={() => navigator.clipboard.writeText(hash).then(() => setCopied(true))}
+        aria-label={`Copy transaction hash ${hash}`}
+      >
+        {copied ? 'copied' : 'copy'}
+      </button>
+    </span>
   )
-  const history = await contractHistory()
-  const txs = history.txs.map(normalize).filter((t): t is ReplayTx => !!t)
-
-  const terms = new Map<number, Terms>()
-  const dids = new Map<string, string>()
-  const circles: CircleView[] = []
-  for (let id = 1; id < 50; id++) {
-    let p: ProposalView
-    try {
-      p = await smart<ProposalView>({ proposal: { id } })
-    } catch {
-      break
-    }
-    terms.set(id, {
-      members: p.proposal.members,
-      limits: p.proposal.limits.map(BigInt),
-      contribution: BigInt(p.proposal.contribution),
-      interval: p.proposal.interval_secs,
-    })
-    p.proposal.members.forEach((m) => dids.set(m.address, m.did))
-    if (p.proposal.locked) circles.push(await smart<CircleView>({ circle: { id } }))
-  }
-  const allDids = [...new Set([...dids.values()])]
-  const accounts = await Promise.all(allDids.map((did) => smart<AccountView>({ account: { did } })))
-  const custody = await smart<CustodyView>({ custody: {} })
-  const bank = await balance(DEPLOYMENT.contract)
-  return {
-    checksum,
-    admin: info.contract_info?.admin ?? '',
-    story,
-    txs,
-    fetched: history.txs.length,
-    total: history.total,
-    terms,
-    dids,
-    live: { circles, accounts, custody, bank },
-  }
 }
 
-function compareFinal(data: Loaded, state: ReturnType<typeof replay>['state']): Check[] {
-  const checks: Check[] = []
-  const push = (label: string, ok: boolean, detail: string) => checks.push({ label, status: ok ? 'recomputed' : 'mismatch', detail })
-  for (const view of data.live.circles) {
-    const r = state.circles.get(view.circle.id)
-    if (!r) {
-      push(`circle ${view.circle.id}`, false, 'missing from replay')
-      continue
-    }
-    const saved = view.circle.seats.map((s) => s.saved).join(', ')
-    const replayed = r.seats.map((s) => s.saved.toString()).join(', ')
-    push(`circle ${view.circle.id} savings held per seat`, saved === replayed, `contract [${saved}] · replay [${replayed}]`)
-    const debts = view.debts.map((d) => `${d.debtor}>${d.creditor}:${d.amount}${d.overdue ? '!' : ''}`).sort().join(' ')
-    const rd = [
-      ...[...r.debts].map(([k, v]) => `${k.replace(':', '>')}:${v}`),
-      ...[...r.arrears].map(([k, v]) => `${k.replace(':', '>')}:${v}!`),
-    ]
-      .sort()
-      .join(' ')
-    push(`circle ${view.circle.id} debts`, debts === rd, debts || 'none')
-    push(`circle ${view.circle.id} savings-only flag`, view.circle.savings_only === r.savingsOnly, String(view.circle.savings_only))
-  }
-  for (const a of data.live.accounts) {
-    const used = state.used.get(a.did) ?? 0n
-    const claim = state.claimable.get(a.did) ?? 0n
-    const blocked = state.blocked.has(a.did)
-    push(
-      `ME ID ${a.did} ledger`,
-      BigInt(a.used) === used && BigInt(a.claimable) === claim && a.blocked === blocked,
-      `used ${units(a.used)}/${units(used)} · claimable ${units(a.claimable)}/${units(claim)} · blocked ${a.blocked}`,
-    )
-  }
-  const custody = custodyOf(state)
-  push('contract books vs replay', BigInt(data.live.custody.total) === custody, `${data.live.custody.total} vs ${custody} umec`)
-  const surplus = BigInt(data.live.custody.surplus ?? '0')
-  push(
-    'bank balance vs contract books',
-    data.live.bank === BigInt(data.live.custody.total) + surplus,
-    `${data.live.bank} umec held${surplus > 0n ? `, of which ${surplus} is surplus sent outside any Eranos action` : ''}`,
+function CheckTable({ checks }: { checks: Check[] }) {
+  return (
+    <table className="checks">
+      <thead>
+        <tr>
+          <th>Check</th>
+          <th>Result</th>
+          <th>Detail</th>
+        </tr>
+      </thead>
+      <tbody>
+        {checks.map((c, i) => (
+          <tr key={i} className={c.status === 'mismatch' ? 'row-bad' : c.status === 'incomplete' ? 'row-warn' : ''}>
+            <td>
+              {c.label}
+              {c.tx && (
+                <>
+                  {' '}
+                  <Receipt hash={c.tx} />
+                </>
+              )}
+            </td>
+            <td>
+              <Chip status={c.status} />
+            </td>
+            <td className="small">{c.detail}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
-  return checks
+}
+
+/** The decisive receipts, shown while the full verification is still reading. */
+function Decisive({ inputs }: { inputs: Pick<Inputs, 'receipts'> }) {
+  return (
+    <ol className="story">
+      {RECORDED.filter((s) => s.key).map((s) => {
+        const r = inputs.receipts[s.txhash]
+        const status: Status = !r ? 'incomplete' : !r.ok ? 'incomplete' : (r.value.code !== 0) === (s.expect === 'refused') ? 'pass' : 'mismatch'
+        return (
+          <li key={s.txhash} className="story-key">
+            <span className="story-label">{s.label}</span>
+            <Chip status={status}>{!r ? 'reading' : !r.ok ? 'unavailable' : r.value.code !== 0 ? 'refused on chain' : 'included'}</Chip>
+            <Receipt hash={s.txhash} />
+            {r?.ok && <span className="small dim">block {Number(r.value.height).toLocaleString()}</span>}
+          </li>
+        )
+      })}
+    </ol>
+  )
 }
 
 export function ProofPage() {
-  const [data, setData] = useState<Loaded | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [inputs, setInputs] = useState<Inputs | null>(null)
+  const [early, setEarly] = useState<Pick<Inputs, 'receipts'> | null>(null)
   const [mode, setMode] = useState<Tamper>('none')
+  const [result, setResult] = useState<Result | null>(null)
+  const [base, setBase] = useState<Result | null>(null)
 
   useEffect(() => {
-    loadEverything()
-      .then(setData)
-      .catch((e) => setError((e as Error).message))
+    let live = true
+    receiptsFor(RECORDED.filter((s) => s.key)).then((receipts) => live && setEarly({ receipts }))
+    loadInputs().then((i) => live && setInputs(i))
+    return () => {
+      live = false
+    }
   }, [])
 
-  const result = useMemo(() => {
-    if (!data) return null
-    const { state, checks } = replay(tamper(data.txs, mode), data.terms, (a) => data.dids.get(a))
-    const final = compareFinal(data, state)
-    const all = [...checks, ...final]
-    return {
-      checks,
-      final,
-      counts: {
-        recomputed: all.filter((c) => c.status === 'recomputed').length,
-        mismatch: all.filter((c) => c.status === 'mismatch').length,
-        unverifiable: all.filter((c) => c.status === 'unverifiable').length,
-      },
+  useEffect(() => {
+    if (!inputs) return
+    let live = true
+    verify(tamper(inputs, mode)).then((r) => live && setResult(r))
+    if (mode === 'none') verify(inputs).then((r) => live && setBase(r))
+    return () => {
+      live = false
     }
-  }, [data, mode])
+  }, [inputs, mode])
 
-  if (error) return <div className="page"><p className="warn">Could not read ME Hub: {error}. Nothing below is shown as verified.</p></div>
-  if (!data || !result) return <div className="page"><div className="skeleton band-skeleton" aria-label="Reading the full history" /></div>
-
-  const checksumOk = data.checksum === DEPLOYMENT.checksum
-  const complete = data.fetched === data.total
+  const pass = result ? result.checks.filter((c) => c.status === 'pass').length : 0
+  const verdict = result?.verdict
 
   return (
     <div className="page">
@@ -184,131 +125,88 @@ export function ProofPage() {
           Recompute it <em>yourself.</em>
         </h1>
         <p className="lede">
-          This page reads the contract's complete history from a public ME Hub node, replays every deposit, repayment and settlement with its own
-          arithmetic, and compares the result with what the contract reports and what the bank module actually holds.
+          This page reads the deployment, the contract's complete history and its live state from a public ME Hub node. It checks the code against the
+          published build, every agreement against its approvals, every recorded transaction against its receipt, and replays every payment with its own
+          arithmetic. One result covers all of it.
         </p>
       </section>
 
-      <section className={`verdict-hero rise rise-2 ${result.counts.mismatch ? 'verdict-hero-bad' : ''}`}>
+      <section className={`verdict-hero rise rise-2 verdict-hero-${verdict ?? 'reading'}`} aria-live="polite">
         <div className="verdict-figure">
-          <span className="verdict-big mono">
-            {result.counts.recomputed}
-            <span className="dim">/{result.counts.recomputed + result.counts.mismatch + result.counts.unverifiable}</span>
+          <span className="verdict-word">{verdict ? WORD[verdict] : 'Reading…'}</span>
+          <span className="micro">
+            {result ? `${pass} of ${result.checks.length} checks pass` : 'reading the full history'}
+            {inputs?.window ? ` · live state at block ${inputs.window.to.toLocaleString()}` : ''}
           </span>
-          <span className="micro">{result.counts.mismatch ? `${result.counts.mismatch} mismatched` : 'checks recomputed from chain'}</span>
+          {result && result.reasons.length > 0 && (
+            <ul className="verdict-reasons">
+              {result.reasons.slice(0, 3).map((c, i) => (
+                <li key={i}>
+                  <strong>{GROUPS.find(([g]) => g === c.group)?.[1]}:</strong> {c.label}, {c.detail}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <div className="verdict-controls">
           <p className="micro">Tamper with the evidence. The verdict must break.</p>
           <div className="segmented" role="radiogroup" aria-label="Evidence manipulation">
-            {(
-              [
-                ['none', 'As read from chain'],
-                ['plus-one', '+1 umec on a deposit'],
-                ['swap-beneficiary', 'Swap two recipients'],
-              ] as [Tamper, string][]
-            ).map(([value, label]) => (
+            {TAMPERS.map(([value, label]) => (
               <label key={value} className={mode === value ? 'on' : ''}>
-                <input type="radio" name="tamper" checked={mode === value} onChange={() => setMode(value)} />
+                <input type="radio" name="tamper" checked={mode === value} onChange={() => setMode(value)} disabled={!inputs} />
                 {label}
               </label>
             ))}
           </div>
-          {mode !== 'none' && (
-            <p className={result.counts.mismatch > 0 ? 'ok' : 'warn'}>
-              {result.counts.mismatch > 0 ? 'Manipulation detected, as it must be.' : 'Manipulation not detected: the verifier is broken.'}
+          {mode !== 'none' && result && (
+            <p className={result.verdict === 'mismatch' ? 'ok' : 'warn'}>
+              {result.verdict === 'mismatch' ? 'Manipulation detected, as it must be. Choose “As read from chain” to restore.' : 'Manipulation not detected: the verifier is broken.'}
             </p>
+          )}
+          {result && (
+            <div className="group-row">
+              {GROUPS.map(([g, label]) => (
+                <Chip key={g} status={result.groups[g]}>
+                  {label}
+                </Chip>
+              ))}
+            </div>
           )}
         </div>
       </section>
 
       <section className="section proof-section">
-        <h2>Deployment</h2>
-        <dl className="deploy-facts">
-          <dt>Network</dt>
-          <dd>{NETWORK.chainId}</dd>
-          <dt>Contract</dt>
-          <dd className="mono">{DEPLOYMENT.contract}</dd>
-          <dt>Code</dt>
-          <dd>
-            {DEPLOYMENT.codeId} · <span className="mono">{data.checksum.slice(0, 16)}…</span>{' '}
-            <StatusChip mark={checksumOk ? 'recomputed' : 'mismatch'}>{checksumOk ? 'matches published build' : 'differs from published build'}</StatusChip>
-          </dd>
-          <dt>Admin</dt>
-          <dd>
-            {data.admin ? <span className="mono">{data.admin}</span> : 'none'} <StatusChip mark={data.admin ? 'mismatch' : 'recomputed'}>{data.admin ? 'upgradable' : 'no one can migrate or sweep it'}</StatusChip>
-          </dd>
-          <dt>History</dt>
-          <dd>
-            {data.fetched} of {data.total} indexed transactions read{' '}
-            <StatusChip mark={complete ? 'recomputed' : 'mismatch'}>{complete ? 'no gaps' : 'gap in pagination'}</StatusChip>
-          </dd>
-        </dl>
+        <h2>Decisive transactions</h2>
+        {early ? <Decisive inputs={early} /> : <div className="skeleton band-skeleton" aria-label="Reading receipts" />}
       </section>
 
-      <section className="section proof-section">
-        <h2>The story, as recorded on chain</h2>
-        <ol className="story">
-          {data.story.map(({ step, tx, error }) => {
-            const refused = tx && tx.code !== 0
-            const asExpected = tx && (step.expect === 'refused' ? refused : !refused)
-            return (
-              <li key={step.txhash} className={step.key ? 'story-key' : ''}>
-                <span className="story-label">{step.label}</span>
-                {error ? (
-                  <StatusChip mark="unavailable">unavailable</StatusChip>
-                ) : (
-                  <StatusChip mark={asExpected ? 'recomputed' : 'mismatch'}>{refused ? 'refused on chain' : 'included'}</StatusChip>
-                )}
-                {tx && refused && <span className="small dim">{tx.raw_log.replace(/^.*?: /, '').slice(0, 140)}</span>}
-                <a className="mono small" href={explorerTx(step.txhash)} target="_blank" rel="noreferrer">
-                  {shortHash(step.txhash)}
-                </a>
-                {tx && <span className="small dim">block {Number(tx.height).toLocaleString()}</span>}
-              </li>
-            )
-          })}
-        </ol>
-      </section>
+      {result &&
+        GROUPS.map(([g, label]) => {
+          const checks = result.checks.filter((c) => c.group === g)
+          if (!checks.length) return null
+          return (
+            <section key={g} className="section proof-section">
+              <div className="proof-head">
+                <h2>{label}</h2>
+                <Chip status={result.groups[g]} />
+              </div>
+              {g === 'deployment' && (
+                <p className="dim small mono">
+                  {NETWORK.chainId} · {DEPLOYMENT.contract} · code {PINNED.codeId}
+                </p>
+              )}
+              <CheckTable checks={checks} />
+            </section>
+          )
+        })}
 
       <section className="section proof-section">
-        <h2>Independent replay</h2>
-        <p className="chip-row">
-          <StatusChip mark="recomputed">{result.counts.recomputed} recomputed</StatusChip>{' '}
-          <StatusChip mark="mismatch">{result.counts.mismatch} mismatched</StatusChip>{' '}
-          <StatusChip mark="unverifiable">{result.counts.unverifiable} not checkable from history</StatusChip>
-        </p>
-        <table className="checks">
-          <thead>
-            <tr>
-              <th>Check</th>
-              <th>Result</th>
-              <th>Detail</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...result.checks, ...result.final].map((c, i) => (
-              <tr key={i} className={c.status === 'mismatch' ? 'row-bad' : ''}>
-                <td>
-                  {c.label}
-                  {c.tx && (
-                    <a className="mono small" href={explorerTx(c.tx)} target="_blank" rel="noreferrer">
-                      {' '}
-                      {shortHash(c.tx)}
-                    </a>
-                  )}
-                </td>
-                <td>
-                  <StatusChip mark={c.status} />
-                </td>
-                <td className="small">{c.detail}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <h2>What this proves, and what it does not</h2>
         <p className="dim small">
-          Identity status at a past block cannot be recovered from messages alone; a draw the contract refused for an unverifiable ME ID is marked
-          as not checkable rather than green. State is read from a public node, which is trusted for availability, not proven by light-client
-          verification.
+          State and receipts come from a public node, which is trusted to report what the chain holds; this is an application-level replay, not
+          light-client verification. Which ME ID a wallet held at a past block is taken from the contract's own events, because ME Hub keeps no
+          history of identity records; a draw refused because an ME ID could not be confirmed is marked incomplete rather than verified.
+          {base && mode !== 'none' && base.verdict === 'pass' && ' The untouched evidence verifies.'}
         </p>
       </section>
     </div>

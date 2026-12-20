@@ -1,4 +1,5 @@
 import deployment from './deployment.json'
+import type { ProposalView } from './types'
 
 export const NETWORK = {
   chainId: 'mechain_400-1',
@@ -23,6 +24,25 @@ export const DEPLOYMENT = {
 export const UNIT = 100_000n
 
 export class ChainUnavailable extends Error {}
+
+/** True when a contract query failed only because the stored item does not exist. */
+export function isMissing(e: unknown, type: 'Proposal' | 'Circle'): boolean {
+  const m = String((e as Error)?.message ?? '')
+  return m.includes(`eranos::state::${type};`) && m.includes('not found')
+}
+
+/** Every proposal in id order, stopping only at a confirmed missing id. Other failures propagate. */
+export async function allProposals(): Promise<ProposalView[]> {
+  const out: ProposalView[] = []
+  for (let id = 1; ; id++) {
+    try {
+      out.push(await smart<ProposalView>({ proposal: { id } }))
+    } catch (e) {
+      if (isMissing(e, 'Proposal')) return out
+      throw e
+    }
+  }
+}
 
 async function get<T>(path: string): Promise<T> {
   let response: Response
@@ -74,12 +94,13 @@ export async function contractHistory(): Promise<{ txs: TxResponse[]; total: num
   const filter = encodeURIComponent(`wasm._contract_address='${DEPLOYMENT.contract}'`)
   const txs: TxResponse[] = []
   let total = 0
-  for (let page = 1; page < 50; page++) {
+  for (let page = 1; ; page++) {
     const r = await get<{ tx_responses: TxResponse[]; total: string }>(
       `/cosmos/tx/v1beta1/txs?events=${filter}&order_by=ORDER_BY_ASC&pagination.count_total=true&page=${page}&limit=100`,
     )
     total = Number(r.total)
     txs.push(...(r.tx_responses ?? []))
+    // An empty page before the reported total is a gap, which the verifier reports as incomplete.
     if (!r.tx_responses?.length || txs.length >= total) break
   }
   return { txs, total }
@@ -160,4 +181,9 @@ export function shortHash(h: string): string {
 /** Meta Earth's official testnet explorer. */
 export function explorerTx(h: string): string {
   return `https://www.explorer-testnet.me/en-US/transactions/${h}`
+}
+
+/** The raw receipt from the public node, which works even when the explorer does not render. */
+export function nodeTx(h: string): string {
+  return `${NETWORK.lcd}/cosmos/tx/v1beta1/txs/${h}`
 }

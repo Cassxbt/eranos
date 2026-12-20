@@ -1,7 +1,8 @@
 /** Loads the contract's full history from chain and turns it into a replayable, captioned story. */
-import { contractHistory, smart, txByHash, units, type TxResponse } from './chain'
+import { allProposals, contractHistory, txByHash, units, type TxResponse } from './chain'
 import { normalize, replay, type ReplayState, type ReplayTx, type Terms } from './replay'
-import type { CircleView, ProposalView } from './types'
+import type { CircleView } from './types'
+import type { RecordedStep } from './verify'
 import demo from './demo-members.json'
 import evidence from './evidence.json'
 
@@ -11,7 +12,7 @@ export interface Chain {
   total: number
   terms: Map<number, Terms>
   dids: Map<string, string>
-  refused: { label: string; tx: TxResponse }[]
+  refused: { step: RecordedStep; tx: TxResponse }[]
 }
 
 const NAMES = new Map(demo.map((m) => [m.did, m.name]))
@@ -21,18 +22,12 @@ export function nameOf(did: string): string {
 }
 
 export async function loadChain(): Promise<Chain> {
-  const history = await contractHistory()
+  const [history, proposals] = await Promise.all([contractHistory(), allProposals()])
   const txs = history.txs.map(normalize).filter((t): t is ReplayTx => !!t)
   const terms = new Map<number, Terms>()
   const dids = new Map<string, string>()
-  for (let id = 1; id < 50; id++) {
-    let p: ProposalView
-    try {
-      p = await smart<ProposalView>({ proposal: { id } })
-    } catch {
-      break
-    }
-    terms.set(id, {
+  for (const p of proposals) {
+    terms.set(p.proposal.id, {
       members: p.proposal.members,
       limits: p.proposal.limits.map(BigInt),
       contribution: BigInt(p.proposal.contribution),
@@ -43,17 +38,19 @@ export async function loadChain(): Promise<Chain> {
   for (const m of demo) dids.set(m.address, m.did)
   const refused = (
     await Promise.all(
-      (evidence as { label: string; txhash: string; expect: string }[])
+      (evidence as unknown as RecordedStep[])
         .filter((e) => e.expect === 'refused')
-        .map(async (e) => ({ label: e.label, tx: await txByHash(e.txhash).catch(() => undefined) })),
+        .map(async (step) => ({ step, tx: await txByHash(step.txhash).catch(() => undefined) })),
     )
-  ).filter((r): r is { label: string; tx: TxResponse } => !!r.tx)
+  ).filter((r): r is { step: RecordedStep; tx: TxResponse } => !!r.tx && r.tx.code !== 0)
   return { txs, fetched: history.txs.length, total: history.total, terms, dids, refused }
 }
 
 export interface Step {
   hash: string
   height: number
+  /** Block time in seconds; refusals use their receipt's time. */
+  time: number
   chapter: number
   title: string
   detail: string
@@ -88,7 +85,7 @@ export function circleViewOf(state: ReplayState, id: number): CircleView | undef
         limit: s.limit.toString(),
         advance: s.advance.toString(),
         reserved: s.reserved.toString(),
-        drawn: '0',
+        drawn: s.drawn.toString(),
         saved: s.saved.toString(),
         deposits: s.deposits,
         deposited: s.deposited,
@@ -104,6 +101,29 @@ export function circleViewOf(state: ReplayState, id: number): CircleView | undef
 
 export const CHAPTERS = ['Agree', 'Ada draws early', 'A second loan is refused', 'Ada misses', 'Exit and recovery']
 
+function refusalChapter(step: RecordedStep): number {
+  if ('lock' in step.msg) return 2
+  if ('cure' in step.msg) return 4
+  return 0
+}
+
+/** Explains a refusal from the reason the contract gave, not from a script. */
+function refusalDetail(reason: string): string {
+  const cap = /in use (\d+), requested (\d+), cap (\d+)/.exec(reason)
+  if (cap) {
+    const [used, requested, limit] = cap.slice(1).map((v) => units(v))
+    return `Refused on chain. This ME ID already holds ${used} of its ${limit} across every circle, and ${used} + ${requested} is over the cap. Nothing is reserved.`
+  }
+  const stale = /expected (\d+), actual (\d+)/.exec(reason)
+  if (stale) {
+    return `Refused on chain. The payment named an outstanding balance of ${units(stale[1])}, but only ${units(stale[2])} was still owed, so the duplicate payment was rejected. The network fee still applied.`
+  }
+  if (/no usable ME ID/.test(reason)) {
+    return "Refused on chain. Eranos asks ME Hub's identity module about every member before a circle can even be proposed. This wallet has no ME ID, so it cannot take part."
+  }
+  return `Refused on chain: ${reason}.`
+}
+
 /** Builds the story from successful transactions plus the recorded refusals, in block order. */
 export function buildStory(chain: Chain): Step[] {
   const didOf = (a: string) => chain.dids.get(a)
@@ -118,20 +138,17 @@ export function buildStory(chain: Chain): Step[] {
   let ada = ''
   for (const item of items) {
     if (item.kind === 'refused') {
-      const reason = item.r.tx.raw_log.split('message index: 0: ').pop()?.split(': execute wasm')[0] ?? ''
-      const capacity = reason.startsWith('borrowing capacity')
-      if (capacity) chapter = Math.max(chapter, 2)
+      const { step, tx } = item.r
       const { state } = replay(applied, chain.terms, didOf)
       steps.push({
-        hash: item.r.tx.txhash,
+        hash: tx.txhash,
         height: item.height,
-        chapter,
-        title: capacity ? 'A second circle asks for another 6 for Ada' : 'Ada retries with an outdated balance',
-        detail: capacity
-          ? 'Refused on chain. Her ME ID already holds 6 of its 10 across every circle, and 6 + 6 is over the cap. Nothing is reserved.'
-          : 'Refused on chain. The payment named a balance that had already changed, so nothing is charged twice.',
+        time: Math.floor(Date.parse(tx.timestamp) / 1000),
+        chapter: (chapter = Math.max(chapter, refusalChapter(step))),
+        title: step.label,
+        detail: refusalDetail(step.reason ?? tx.raw_log),
         outcome: 'refused',
-        circle: capacity ? 1 : 1,
+        circle: [...state.circles.keys()][0],
         state,
       })
       continue
@@ -168,10 +185,11 @@ export function buildStory(chain: Chain): Step[] {
         detail = parts.join(' + ') + '.'
         if (a.missed) {
           chapter = Math.max(chapter, 3)
-          detail += ` Ada missed her repayment: the circle is now savings-only and her ME ID is blocked from borrowing anywhere.`
+          const debtors = a.missed.split(',').map((i) => nameOf(c.seats[Number(i)].did)).join(' and ')
+          detail += ` ${debtors} missed a repayment due this turn: the circle is now savings-only and that ME ID is blocked from new borrowing in every Eranos circle.`
         } else if (a.draw_refused) {
           chapter = Math.max(chapter, 3)
-          detail += ` Her advance was withheld: ${a.draw_refused}.`
+          detail += ` ${payee}'s agreed advance of ${units(c.seats[body.round].advance)} was withheld: ${a.draw_refused}.`
         } else if (BigInt(a.drawn ?? '0') > 0n) {
           chapter = Math.max(chapter, 1)
         }
@@ -188,13 +206,13 @@ export function buildStory(chain: Chain): Step[] {
         break
       case 'cure':
         chapter = Math.max(chapter, 4)
-        title = `${who} repays ${units(t.funds)} of what she owes`
-        detail = `Credited to the original creditor; ${units(a.remaining ?? '0')} still owed. Borrowing stays blocked.`
+        title = `${who} repays ${units(t.funds)} of an overdue debt`
+        detail = `Credited to ${nameOf(state.circles.get(body.circle)!.seats[body.creditor].did)}; ${units(a.remaining ?? '0')} still owed. Borrowing stays blocked.`
         break
       default:
         continue
     }
-    steps.push({ hash: t.hash, height: t.height, chapter, title, detail, outcome: 'included', circle, state })
+    steps.push({ hash: t.hash, height: t.height, time: t.time, chapter, title, detail, outcome: 'included', circle, state })
   }
   return steps
 }

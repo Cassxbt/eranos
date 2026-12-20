@@ -89,8 +89,11 @@ fn parse_status(raw: &str) -> StdResult<bool> {
     }
 }
 
+/// Highest level in ME Hub's `KycLevel` enum (`x/did/types/did.pb.go`).
+pub const MAX_KYC_LEVEL: u8 = 5;
+
 fn parse_kyc_level(raw: &str) -> StdResult<u8> {
-    const NAMES: [&str; 5] = ["NONE", "ONE", "TWO", "THREE", "FOUR"];
+    const NAMES: [&str; 6] = ["NONE", "ONE", "TWO", "THREE", "FOUR", "FIVE"];
     let raw = raw.trim();
     if raw.is_empty() {
         return Ok(0);
@@ -102,7 +105,7 @@ fn parse_kyc_level(raw: &str) -> StdResult<u8> {
         return Ok(i as u8);
     }
     match raw {
-        "0" | "1" | "2" | "3" | "4" => Ok(raw.as_bytes()[0] - b'0'),
+        "0" | "1" | "2" | "3" | "4" | "5" => Ok(raw.as_bytes()[0] - b'0'),
         other => Err(StdError::generic_err(format!("unknown KYC level {other}"))),
     }
 }

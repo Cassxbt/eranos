@@ -32,8 +32,8 @@ pub fn instantiate(deps: DepsMut, _env: Env, info: MessageInfo, msg: Instantiate
     if msg.denom.is_empty() {
         return invalid("denom is empty");
     }
-    if msg.min_kyc_level > 4 {
-        return invalid("min_kyc_level must be 0-4");
+    if msg.min_kyc_level > identity::MAX_KYC_LEVEL {
+        return invalid("min_kyc_level must be 0-5");
     }
     if msg.borrow_cap.is_zero() {
         return invalid("borrow_cap must be positive");
@@ -46,6 +46,9 @@ pub fn instantiate(deps: DepsMut, _env: Env, info: MessageInfo, msg: Instantiate
     }
     if msg.min_interval_secs == 0 || msg.formation_secs == 0 {
         return invalid("intervals must be positive");
+    }
+    if msg.min_interval_secs > MAX_INTERVAL_SECS || msg.formation_secs > MAX_INTERVAL_SECS {
+        return invalid("intervals cannot exceed 30 days");
     }
     let config = Config {
         denom: msg.denom,
@@ -113,6 +116,10 @@ fn propose(
     if contribution.is_zero() {
         return terms("contribution must be positive".into());
     }
+    // Every member saves every round, so n * n contributions must fit in custody arithmetic.
+    if contribution.checked_mul(Uint128::new((n * n) as u128)).is_err() {
+        return terms("contribution is too large".into());
+    }
     if interval_secs < config.min_interval_secs || interval_secs > MAX_INTERVAL_SECS {
         return terms(format!(
             "interval must be between {}s and {MAX_INTERVAL_SECS}s",
@@ -135,6 +142,11 @@ fn propose(
             return Err(ContractError::DuplicateMember { did: id.did });
         }
         resolved.push(Member { did: id.did, address });
+    }
+    if !resolved.iter().any(|m| m.address == info.sender) {
+        return Err(ContractError::ProposerNotMember {
+            address: info.sender.to_string(),
+        });
     }
 
     let id = NEXT_ID.load(deps.storage)?;
@@ -530,6 +542,8 @@ fn exit(deps: DepsMut, info: MessageInfo, id: u64) -> ContractResult {
     if !amount.is_zero() {
         credit_claim(deps.storage, &me.did, amount)?;
     }
+    // An exiting seat has not drawn, so it owes nothing here; repayments owed to it stay keyed by circle.
+    ACTIVE.remove(deps.storage, (me.did.as_str(), id));
     CIRCLES.save(deps.storage, id, &circle)?;
     Ok(Response::new()
         .add_attribute("action", "exit")
