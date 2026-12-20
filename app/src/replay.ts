@@ -4,7 +4,7 @@
  * the result with what the contract emitted and with its live state.
  */
 import type { TxResponse } from './chain'
-import { attachedFunds, contractSends, executeMsg, wasmAttributes } from './chain'
+import { attachedFunds, contractEvents, contractSends, executeMsg } from './chain'
 
 export type Status = 'recomputed' | 'mismatch' | 'unverifiable'
 
@@ -72,9 +72,11 @@ const key = (i: number, j: number) => `${i}:${j}`
 const min = (a: bigint, b: bigint) => (a < b ? a : b)
 const add = (m: Map<string, bigint>, k: string, v: bigint) => m.set(k, (m.get(k) ?? 0n) + v)
 
-export function normalize(tx: TxResponse): ReplayTx | undefined {
+/** One Eranos call with its single event from `contract`; anything else is not replayable. */
+export function normalize(tx: TxResponse, contract: string): ReplayTx | undefined {
   const msg = executeMsg(tx)
-  if (!msg) return undefined
+  const events = contractEvents(tx, contract)
+  if (!msg || events.length !== 1) return undefined
   const m = tx.tx.body.messages.find((m) => m['@type'] === '/cosmwasm.wasm.v1.MsgExecuteContract')!
   return {
     hash: tx.txhash,
@@ -83,7 +85,7 @@ export function normalize(tx: TxResponse): ReplayTx | undefined {
     sender: m.sender as string,
     msg,
     funds: attachedFunds(tx),
-    attrs: wasmAttributes(tx),
+    attrs: events[0],
     sends: contractSends(tx),
   }
 }

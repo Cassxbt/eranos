@@ -1,34 +1,33 @@
-/** Reads everything the verifier needs from a public ME Hub node, retrying if the contract moved mid-read. */
-import { DEPLOYMENT, NETWORK, allProposals, balance, codeChecksum, contractHistory, latestBlock, smart, txByHash, type TxResponse } from './chain'
+/** Reads everything the verifier needs from a public ME Hub node, inside one consistent read window when it can get one. */
+import { DEPLOYMENT, NETWORK, allProposals, balance, codeInfo, contractHistory, contractInfo, latestBlock, smart, txByHash, type TxResponse } from './chain'
 import type { AccountView, CircleView, Config, CustodyView } from './types'
-import type { ContractInfo, Inputs, Read, RecordedStep } from './verify'
+import type { Inputs, Pinned, Read, RecordedStep } from './verify'
 import deployment from './deployment.json'
 import evidence from './evidence.json'
 
-export const PINNED = {
+export const RECORDED = evidence as unknown as RecordedStep[]
+
+export const PINNED: Pinned = {
   chainId: NETWORK.chainId,
   contract: DEPLOYMENT.contract,
   codeId: DEPLOYMENT.codeId,
   checksum: DEPLOYMENT.checksum,
+  creator: deployment.creator,
+  instantiateTx: deployment.instantiate_tx,
+  instantiateHeight: deployment.instantiate_height,
   config: deployment.instantiate_msg as Config,
+  end: Math.max(...RECORDED.map((s) => s.height)),
 }
 
-export const RECORDED = evidence as unknown as RecordedStep[]
+/** How many times the current-state read is retried when the contract moves during it. */
+const WINDOW_ATTEMPTS = 3
 
 async function read<T>(p: Promise<T>): Promise<Read<T>> {
   try {
     return { ok: true, value: await p }
   } catch (e) {
-    return { ok: false, error: (e as Error).message.slice(0, 160) }
+    return { ok: false, error: String((e as Error)?.message ?? e).slice(0, 160) }
   }
-}
-
-async function contractInfo(): Promise<ContractInfo> {
-  const r = await fetch(`${NETWORK.lcd}/cosmwasm/wasm/v1/contract/${DEPLOYMENT.contract}`)
-  if (!r.ok) throw new Error(`${r.status}`)
-  const info = (await r.json()).contract_info
-  if (!info || typeof info.code_id !== 'string' || typeof info.admin !== 'string') throw new Error('malformed contract metadata')
-  return { code_id: info.code_id, admin: info.admin }
 }
 
 /** Runs `tasks` with at most `limit` in flight. */
@@ -56,7 +55,7 @@ async function liveState() {
   const locked = proposals.ok ? proposals.value.filter((p) => p.proposal.locked) : []
   const dids = proposals.ok ? [...new Set(proposals.value.flatMap((p) => p.proposal.members.map((m) => m.did)))] : []
   const [circles, accounts, custody, bank] = await Promise.all([
-    read(Promise.all(locked.map((p) => smart<CircleView>({ circle: { id: p.proposal.id } })))),
+    read(bounded(locked.map((p) => () => smart<CircleView>({ circle: { id: p.proposal.id } })))),
     read(bounded(dids.map((did) => () => smart<AccountView>({ account: { did } })))),
     read(smart<CustodyView>({ custody: {} })),
     read(balance(DEPLOYMENT.contract).then(String)),
@@ -64,30 +63,28 @@ async function liveState() {
   return { proposals, circles, accounts, custody, bank }
 }
 
-export async function loadInputs(receipts?: Record<string, Read<TxResponse>>): Promise<Inputs> {
-  const [info, checksum, config, recorded] = await Promise.all([
-    read(contractInfo()),
-    read(codeChecksum(DEPLOYMENT.codeId)),
-    read(smart<Config>({ config: {} })),
-    receipts ? Promise.resolve(receipts) : receiptsFor(RECORDED),
-  ])
-  for (let attempt = 0; ; attempt++) {
-    const from = await read(latestBlock())
+export async function loadInputs(): Promise<Inputs> {
+  const [info, code, config, receipts] = await Promise.all([read(contractInfo()), read(codeInfo(DEPLOYMENT.codeId)), read(smart<Config>({ config: {} })), receiptsFor(RECORDED)])
+  for (let attempt = 1; ; attempt++) {
+    const head = await read(latestBlock())
     const state = await liveState()
     const history = await read(contractHistory())
-    const to = await read(latestBlock())
-    const moved = from.ok && history.ok && history.value.txs.some((t) => Number(t.height) > from.value.height)
-    if (moved && attempt < 2) continue
+    const after = await read(latestBlock())
+    const newest = history.ok ? Math.max(0, ...history.value.txs.map((t) => Number(t.height))) : 0
+    // The window holds only if both headers were read, on one network, and no Eranos transaction landed after the first.
+    const consistent = head.ok && after.ok && history.ok && head.value.chainId === after.value.chainId && newest <= head.value.height
+    if (!consistent && head.ok && attempt < WINDOW_ATTEMPTS) continue
     return {
       pinned: PINNED,
+      head,
       contractInfo: info,
-      codeChecksum: checksum,
+      code,
       config,
       history,
       ...state,
       recorded: RECORDED,
-      receipts: recorded,
-      window: from.ok && to.ok && !moved ? { from: from.value.height, to: to.value.height } : undefined,
+      receipts,
+      window: consistent ? { from: head.value.height, to: after.value.height } : undefined,
     }
   }
 }

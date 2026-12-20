@@ -1,6 +1,6 @@
 [
   {
-    "label": "A wallet with no ME ID tries to start a circle: refused",
+    "label": "A wallet with no ME ID tries to propose a circle: refused",
     "txhash": "A69E3BBFFD686732A4514026031248519770673A977E7F8FEC99BC89090C5D18",
     "height": 5945140,
     "time": "2026-12-20T07:31:58Z",
@@ -24,12 +24,13 @@
     "funds": "0",
     "fee": 36000,
     "expect": "refused",
+    "code": 5,
     "wasm": {},
     "key": true,
     "reason": "no usable ME ID for me1hyqr23dgdnkmnsn64nfl2utfna8rlsezj07x5n: Generic error: Querier contract error: codespace: did, code: 111"
   },
   {
-    "label": "propose ada/ben/chi/dara/eli [2, 2, 2, 2, 0]",
+    "label": "Proposal 1: Ada, Ben, Chi, Dara and Eli, limits 2, 2, 2, 2, 0",
     "txhash": "C9D54A30810FEAD9B5F7DD86D2A42E3468C25FA4D1AD2DB95931396C6613D80D",
     "height": 5945141,
     "time": "2026-12-20T07:32:03Z",
@@ -57,6 +58,7 @@
     "funds": "0",
     "fee": 14887,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "propose",
       "proposal": "1",
@@ -66,7 +68,7 @@
     "key": false
   },
   {
-    "label": "approve p1 by ada",
+    "label": "Ada approves the exact terms of proposal 1",
     "txhash": "8C3D828E45D10054C5BCE7DA20574C2F043163F19F8C07B8B0B302552AF4CD12",
     "height": 5945142,
     "time": "2026-12-20T07:32:08Z",
@@ -80,6 +82,7 @@
     "funds": "0",
     "fee": 13188,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "approve",
       "proposal": "1",
@@ -90,7 +93,7 @@
     "approval": true
   },
   {
-    "label": "approve p1 by ben",
+    "label": "Ben approves the exact terms of proposal 1",
     "txhash": "F3A65735751D3E97AF0ACCD69B8B941F9EB7E787196C748B85044C9EC672202B",
     "height": 5945143,
     "time": "2026-12-20T07:32:13Z",
@@ -104,6 +107,7 @@
     "funds": "0",
     "fee": 13186,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "approve",
       "proposal": "1",
@@ -114,7 +118,7 @@
     "approval": true
   },
   {
-    "label": "approve p1 by chi",
+    "label": "Chi approves the exact terms of proposal 1",
     "txhash": "15A6D6710CBDA3E55A75F845ED44EE289330B0AF5D78C9BEEDAE7EB57ADC7A1E",
     "height": 5945144,
     "time": "2026-12-20T07:32:18Z",
@@ -128,6 +132,7 @@
     "funds": "0",
     "fee": 13185,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "approve",
       "proposal": "1",
@@ -138,7 +143,7 @@
     "approval": true
   },
   {
-    "label": "approve p1 by dara",
+    "label": "Dara approves the exact terms of proposal 1",
     "txhash": "ED2B7B72B8FD35BAB629BA0184E9C44ED63C393AC7C4FEF11D79D1E0D07C2C35",
     "height": 5945145,
     "time": "2026-12-20T07:32:23Z",
@@ -152,6 +157,7 @@
     "funds": "0",
     "fee": 13183,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "approve",
       "proposal": "1",
@@ -162,7 +168,7 @@
     "approval": true
   },
   {
-    "label": "approve p1 by eli",
+    "label": "Eli approves the exact terms of proposal 1",
     "txhash": "62D84F742A33EF43FB6562F50DF4F686EB70BC077963106C6440CEA5B9CFA0BF",
     "height": 5945146,
     "time": "2026-12-20T07:32:28Z",
@@ -176,6 +182,7 @@
     "funds": "0",
     "fee": 13182,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "approve",
       "proposal": "1",
@@ -186,7 +193,7 @@
     "approval": true
   },
   {
-    "label": "propose ada/ben/chi/dara/eli [2, 2, 2, 2, 0]",
+    "label": "Proposal 2: Ada, Ben, Chi, Dara and Eli, limits 2, 2, 2, 2, 0",
     "txhash": "A1D337A96BDA27655935CE89731051D03581D37EE9696FDBCA950C22450565ED",
     "height": 5945148,
     "time": "2026-12-20T07:32:37Z",
@@ -214,6 +221,7 @@
     "funds": "0",
     "fee": 14887,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "propose",
       "proposal": "2",
@@ -223,7 +231,7 @@
     "key": false
   },
   {
-    "label": "approve p2 by ada",
+    "label": "Ada approves the exact terms of proposal 2",
     "txhash": "0EBAF9B72FADB0F5AE9DDE35BBDB478C8E2D8C7823FD4DFAFFA21FC978F1888A",
     "height": 5945149,
     "time": "2026-12-20T07:32:42Z",
@@ -237,6 +245,7 @@
     "funds": "0",
     "fee": 13188,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "approve",
       "proposal": "2",
@@ -247,7 +256,7 @@
     "approval": true
   },
   {
-    "label": "approve p2 by ben",
+    "label": "Ben approves the exact terms of proposal 2",
     "txhash": "2C298C96B1AD859D4C1ADC46A2B0C2BA3869F07EFB7AA496DA5D8D33FC66B914",
     "height": 5945151,
     "time": "2026-12-20T07:32:52Z",
@@ -261,6 +270,7 @@
     "funds": "0",
     "fee": 13186,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "approve",
       "proposal": "2",
@@ -271,7 +281,7 @@
     "approval": true
   },
   {
-    "label": "approve p2 by chi",
+    "label": "Chi approves the exact terms of proposal 2",
     "txhash": "6B66718BD57D920BA190946B836B6024865B3FB8A028C2F3ADA4020C469E9B03",
     "height": 5945153,
     "time": "2026-12-20T07:33:02Z",
@@ -285,6 +295,7 @@
     "funds": "0",
     "fee": 13185,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "approve",
       "proposal": "2",
@@ -295,7 +306,7 @@
     "approval": true
   },
   {
-    "label": "approve p2 by dara",
+    "label": "Dara approves the exact terms of proposal 2",
     "txhash": "4F3EE647FC69E3443F70A865E06B78F8D05C3A8C83988E2D5D444C33DA3D2C1B",
     "height": 5945155,
     "time": "2026-12-20T07:33:12Z",
@@ -309,6 +320,7 @@
     "funds": "0",
     "fee": 13183,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "approve",
       "proposal": "2",
@@ -319,7 +331,7 @@
     "approval": true
   },
   {
-    "label": "approve p2 by eli",
+    "label": "Eli approves the exact terms of proposal 2",
     "txhash": "C9A2C058660082F83DA5A4376733D1974C1850C1A3E5E31793F2FBF356A00595",
     "height": 5945156,
     "time": "2026-12-20T07:33:17Z",
@@ -333,6 +345,7 @@
     "funds": "0",
     "fee": 13182,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "approve",
       "proposal": "2",
@@ -343,7 +356,7 @@
     "approval": true
   },
   {
-    "label": "propose ada/ben/chi/dara/eli [1, 1, 1, 1, 1]",
+    "label": "Proposal 3: Ada, Ben, Chi, Dara and Eli, limits 1, 1, 1, 1, 1",
     "txhash": "31D69405A98E7746957875ABC08066C7511D5A639B37A1CAA61039A9DAF67A6F",
     "height": 5945158,
     "time": "2026-12-20T07:33:27Z",
@@ -371,6 +384,7 @@
     "funds": "0",
     "fee": 14916,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "propose",
       "proposal": "3",
@@ -380,7 +394,7 @@
     "key": false
   },
   {
-    "label": "approve p3 by ada",
+    "label": "Ada approves the exact terms of proposal 3",
     "txhash": "D6AB4804F79A90CAF6D3F173C00EB166141782B15008A92F47CD31E6E8D125F5",
     "height": 5945159,
     "time": "2026-12-20T07:33:32Z",
@@ -394,6 +408,7 @@
     "funds": "0",
     "fee": 13195,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "approve",
       "proposal": "3",
@@ -404,7 +419,7 @@
     "approval": true
   },
   {
-    "label": "approve p3 by ben",
+    "label": "Ben approves the exact terms of proposal 3",
     "txhash": "76C6ECCF2A8BF28F591E42383F7D69F2BD1B36624D0EEBFB89A89D585B3E1CF1",
     "height": 5945161,
     "time": "2026-12-20T07:33:41Z",
@@ -418,6 +433,7 @@
     "funds": "0",
     "fee": 13194,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "approve",
       "proposal": "3",
@@ -428,7 +444,7 @@
     "approval": true
   },
   {
-    "label": "approve p3 by chi",
+    "label": "Chi approves the exact terms of proposal 3",
     "txhash": "F7B4A2A2662EE7156B65342C463B45FB941F0CBA3D29A0715F2D9F8BBC8B2105",
     "height": 5945162,
     "time": "2026-12-20T07:33:46Z",
@@ -442,6 +458,7 @@
     "funds": "0",
     "fee": 13192,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "approve",
       "proposal": "3",
@@ -452,7 +469,7 @@
     "approval": true
   },
   {
-    "label": "approve p3 by dara",
+    "label": "Dara approves the exact terms of proposal 3",
     "txhash": "A44CA72D04397CC5994BCD63AE8EACEF030E20B86D66614C433E7B94F7F266FC",
     "height": 5945164,
     "time": "2026-12-20T07:33:56Z",
@@ -466,6 +483,7 @@
     "funds": "0",
     "fee": 13191,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "approve",
       "proposal": "3",
@@ -476,7 +494,7 @@
     "approval": true
   },
   {
-    "label": "approve p3 by eli",
+    "label": "Eli approves the exact terms of proposal 3",
     "txhash": "C6C38A78739B57F70A3F200DF3D289730FB571DCE1CA5A79B28DB020937AA261",
     "height": 5945166,
     "time": "2026-12-20T07:34:06Z",
@@ -490,6 +508,7 @@
     "funds": "0",
     "fee": 13189,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "approve",
       "proposal": "3",
@@ -500,7 +519,7 @@
     "approval": true
   },
   {
-    "label": "lock X (circle 1)",
+    "label": "Proposal 1 locks as Circle 1 after all five approved",
     "txhash": "7FE39D35B94069F3E4FE2FD106C4785710433DF041D72D89676B4D14D1B89055",
     "height": 5945168,
     "time": "2026-12-20T07:34:16Z",
@@ -513,6 +532,7 @@
     "funds": "0",
     "fee": 17688,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "lock",
       "circle": "1",
@@ -522,7 +542,7 @@
     "key": false
   },
   {
-    "label": "X round 1 deposit ben",
+    "label": "Circle 1, turn 1: Ben saves 10",
     "txhash": "B2539EFE8E39B340B8B6065A7BC2A834A9D99E0CC322DACC470070A862471EB5",
     "height": 5945171,
     "time": "2026-12-20T07:34:31Z",
@@ -536,6 +556,7 @@
     "funds": "1000000",
     "fee": 14656,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "deposit",
       "circle": "1",
@@ -546,7 +567,7 @@
     "key": false
   },
   {
-    "label": "X round 1 deposit chi",
+    "label": "Circle 1, turn 1: Chi saves 10",
     "txhash": "E50B80EBD3D38DDB3D88FA3F8ADE56287C08B81D1A8E389D3295F65010D1313D",
     "height": 5945172,
     "time": "2026-12-20T07:34:35Z",
@@ -560,6 +581,7 @@
     "funds": "1000000",
     "fee": 14520,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "deposit",
       "circle": "1",
@@ -570,7 +592,7 @@
     "key": false
   },
   {
-    "label": "X round 1 deposit dara",
+    "label": "Circle 1, turn 1: Dara saves 10",
     "txhash": "481E67DF6CE148FCF63E5F6136FFC4323D5B692B998F48D18FE9EADDBD08C860",
     "height": 5945174,
     "time": "2026-12-20T07:34:45Z",
@@ -584,6 +606,7 @@
     "funds": "1000000",
     "fee": 14528,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "deposit",
       "circle": "1",
@@ -594,7 +617,7 @@
     "key": false
   },
   {
-    "label": "X round 1 deposit eli",
+    "label": "Circle 1, turn 1: Eli saves 10",
     "txhash": "B7EA992393CF4FDBE87AE86F62D75B1236884B3BE8BF50E77A3B5DA589A50065",
     "height": 5945176,
     "time": "2026-12-20T07:34:55Z",
@@ -608,6 +631,7 @@
     "funds": "1000000",
     "fee": 14535,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "deposit",
       "circle": "1",
@@ -618,7 +642,7 @@
     "key": false
   },
   {
-    "label": "Circle X, turn 1: Ada receives her agreed 6 early",
+    "label": "Circle 1, turn 1 settles: Ada is advanced her agreed 6",
     "txhash": "3C00F723008422D31F23FCDFBB8021AA2714C437AF2D4A895E82C76097A9DAAE",
     "height": 5945201,
     "time": "2026-12-20T07:36:58Z",
@@ -632,6 +656,7 @@
     "funds": "0",
     "fee": 15173,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "resolve",
       "circle": "1",
@@ -658,6 +683,7 @@
     "funds": "0",
     "fee": 12279,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "withdraw",
       "did": "2612197350455",
@@ -667,7 +693,7 @@
     "key": false
   },
   {
-    "label": "Circle Y asks for another 6 for Ada: refused, her ME ID would pass its cap",
+    "label": "Proposal 2 cannot lock: Ada's 6 in use plus 6 more would pass her cap of 10",
     "txhash": "0260E3B5DD0C28593312A8AF7252C37FEB7B47301C08084DD589A86331970CE2",
     "height": 5945203,
     "time": "2026-12-20T07:37:08Z",
@@ -680,12 +706,13 @@
     "funds": "0",
     "fee": 36000,
     "expect": "refused",
+    "code": 5,
     "wasm": {},
     "key": true,
     "reason": "borrowing capacity exceeded for ME ID 2612197350455: in use 600000, requested 600000, cap 1000000"
   },
   {
-    "label": "Circle Y re-agreed at 4 for Ada: locks, cap now fully used",
+    "label": "Proposal 3, approved in advance with Ada at 4, locks as Circle 3: her cap is now fully used",
     "txhash": "F3BD2BDF997CE7475881F071357BE6B74AEBEC6B3703414A74B483F2A1D533AB",
     "height": 5945204,
     "time": "2026-12-20T07:37:13Z",
@@ -698,6 +725,7 @@
     "funds": "0",
     "fee": 19251,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "lock",
       "circle": "3",
@@ -707,7 +735,7 @@
     "key": true
   },
   {
-    "label": "X round 2 deposit chi",
+    "label": "Circle 1, turn 2: Chi saves 10",
     "txhash": "92B21FC2D1A8A0019FE157829134AC48EE70EDADF6A2D06CF7A474B2358F892C",
     "height": 5945205,
     "time": "2026-12-20T07:37:18Z",
@@ -721,6 +749,7 @@
     "funds": "1000000",
     "fee": 14538,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "deposit",
       "circle": "1",
@@ -731,7 +760,7 @@
     "key": false
   },
   {
-    "label": "X round 2 deposit dara",
+    "label": "Circle 1, turn 2: Dara saves 10",
     "txhash": "2AE0EDE83D3A7670379B30EE7CECA782BBF5711AA5F70A394B30FA828FA55361",
     "height": 5945206,
     "time": "2026-12-20T07:37:23Z",
@@ -745,6 +774,7 @@
     "funds": "1000000",
     "fee": 14538,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "deposit",
       "circle": "1",
@@ -755,7 +785,7 @@
     "key": false
   },
   {
-    "label": "X round 2 deposit eli",
+    "label": "Circle 1, turn 2: Eli saves 10",
     "txhash": "8E1401B53AB0D386164A63D9569F09ED3810E936E513A9D635E8B2ED8386E3A9",
     "height": 5945207,
     "time": "2026-12-20T07:37:28Z",
@@ -769,6 +799,7 @@
     "funds": "1000000",
     "fee": 14536,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "deposit",
       "circle": "1",
@@ -779,7 +810,7 @@
     "key": false
   },
   {
-    "label": "Y round 1 deposit ben",
+    "label": "Circle 3, turn 1: Ben saves 10",
     "txhash": "DE4325CE9D3841F10A0592F0AFAC83FB857CB57268A7F1BEA29967CCD55C6070",
     "height": 5945209,
     "time": "2026-12-20T07:37:37Z",
@@ -793,6 +824,7 @@
     "funds": "1000000",
     "fee": 14535,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "deposit",
       "circle": "3",
@@ -803,7 +835,7 @@
     "key": false
   },
   {
-    "label": "Y round 1 deposit chi",
+    "label": "Circle 3, turn 1: Chi saves 10",
     "txhash": "0CE9D38B56093CBEC5ECA18BE288BE716D496FF7D6585817BD3C8138E4FC25E9",
     "height": 5945210,
     "time": "2026-12-20T07:37:42Z",
@@ -817,6 +849,7 @@
     "funds": "1000000",
     "fee": 14543,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "deposit",
       "circle": "3",
@@ -827,7 +860,7 @@
     "key": false
   },
   {
-    "label": "Y round 1 deposit dara",
+    "label": "Circle 3, turn 1: Dara saves 10",
     "txhash": "C8B669FB495EFD97134F220D156F5F92BF38F33F1AA6708FE4B9BF62387BEA28",
     "height": 5945212,
     "time": "2026-12-20T07:37:52Z",
@@ -841,6 +874,7 @@
     "funds": "1000000",
     "fee": 14550,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "deposit",
       "circle": "3",
@@ -851,7 +885,7 @@
     "key": false
   },
   {
-    "label": "Y round 1 deposit eli",
+    "label": "Circle 3, turn 1: Eli saves 10",
     "txhash": "B720B1560FF320E0A38060E074E08ED8FF2CC4089CE1FF9726180F3FF2126950",
     "height": 5945213,
     "time": "2026-12-20T07:37:57Z",
@@ -865,6 +899,7 @@
     "funds": "1000000",
     "fee": 14559,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "deposit",
       "circle": "3",
@@ -875,7 +910,7 @@
     "key": false
   },
   {
-    "label": "Circle Y settles but withholds Ada's 4: she is overdue in circle X",
+    "label": "Circle 3 settles and releases 0: Ada's 4 is withheld because she is overdue in Circle 1",
     "txhash": "8D8320282912DEFF7B593CB8602071D71BDE24BA1652F97E3FD2DB0F405B2660",
     "height": 5945237,
     "time": "2026-12-20T07:39:55Z",
@@ -889,6 +924,7 @@
     "funds": "0",
     "fee": 14215,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "resolve",
       "circle": "3",
@@ -905,7 +941,7 @@
     "key": true
   },
   {
-    "label": "Circle X, turn 2: Ada missed Ben's repayment; the circle turns savings-only",
+    "label": "Circle 1, turn 2 settles: Ada's missed repayment to Ben is recorded and the circle becomes savings-only",
     "txhash": "3B5478222D48F8630D018A20F0E79ABE594E6B6A2DA4497FB3D90FC47C565B74",
     "height": 5945239,
     "time": "2026-12-20T07:40:05Z",
@@ -919,6 +955,7 @@
     "funds": "0",
     "fee": 14772,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "resolve",
       "circle": "1",
@@ -947,6 +984,7 @@
     "funds": "0",
     "fee": 12278,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "withdraw",
       "did": "2612190635588",
@@ -956,7 +994,7 @@
     "key": false
   },
   {
-    "label": "Eli takes back his 20, which was never advanced",
+    "label": "Eli exits Circle 1: his 20, never advanced, is credited back to him",
     "txhash": "342144AFD22872DBF7F0A41C6B82E27F3C05D951E206CA8E56224CBE4899CF95",
     "height": 5945242,
     "time": "2026-12-20T07:40:20Z",
@@ -969,6 +1007,7 @@
     "funds": "0",
     "fee": 13884,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "exit",
       "circle": "1",
@@ -978,7 +1017,7 @@
     "key": true
   },
   {
-    "label": "Eli withdraws",
+    "label": "Eli withdraws his 20",
     "txhash": "A37A4B42F43DAC5CFEA68A2193A529931773FD49B5E2BB12073B0320894865DE",
     "height": 5945243,
     "time": "2026-12-20T07:40:25Z",
@@ -989,6 +1028,7 @@
     "funds": "0",
     "fee": 12278,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "withdraw",
       "did": "2612198383914",
@@ -1014,6 +1054,7 @@
     "funds": "100000",
     "fee": 13382,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "cure",
       "circle": "1",
@@ -1026,7 +1067,7 @@
     "key": false
   },
   {
-    "label": "Ada retries a repayment with an outdated balance: refused; the duplicate payment is rejected",
+    "label": "A repeat payment naming the old balance is refused: only 1 is still owed",
     "txhash": "6E593CB3568C04D5B2E6C82845BA2808C088F9851B51E61929AAC6447F01FBCD",
     "height": 5945246,
     "time": "2026-12-20T07:40:39Z",
@@ -1042,6 +1083,7 @@
     "funds": "100000",
     "fee": 36000,
     "expect": "refused",
+    "code": 5,
     "wasm": {},
     "key": true,
     "reason": "outstanding balance changed: expected 200000, actual 100000"
@@ -1058,6 +1100,7 @@
     "funds": "0",
     "fee": 12277,
     "expect": "ok",
+    "code": 0,
     "wasm": {
       "action": "withdraw",
       "did": "2612190635588",

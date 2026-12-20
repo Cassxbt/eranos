@@ -5,15 +5,15 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import type { TxResponse } from '../src/chain'
+import { NETWORK, type TxResponse } from '../src/chain'
 import { reconcile } from '../src/intent'
-import type { Inputs } from '../src/verify'
+import { PINNED, RECORDED } from '../src/proof-load'
 
-const fixture: Inputs = JSON.parse(readFileSync(new URL('./fixture.json', import.meta.url), 'utf8'))
-const step = (label: RegExp) => fixture.recorded.find((s) => label.test(s.label))!
-const receipt = (hash: string) => structuredClone((fixture.receipts[hash] as { value: TxResponse }).value)
+const chain: Record<string, { body: string }> = JSON.parse(readFileSync(new URL('./chain.json', import.meta.url), 'utf8'))
+const step = (label: RegExp) => RECORDED.find((s) => label.test(s.label))!
+const receipt = (hash: string): TxResponse => JSON.parse(chain[`${NETWORK.lcd}/cosmos/tx/v1beta1/txs/${hash}`].body).tx_response
 const intentOf = (s: ReturnType<typeof step>) => ({
-  contract: fixture.pinned.contract,
+  contract: PINNED.contract,
   kind: Object.keys(s.msg)[0] as 'cure',
   msg: s.msg,
   funds: BigInt(s.funds),
@@ -24,7 +24,7 @@ const intentOf = (s: ReturnType<typeof step>) => ({
 describe('reconcile', () => {
   const cure = step(/Ada repays 1 of the 2/)
   const withdraw = step(/Ben withdraws his 8/)
-  const withheld = step(/withholds Ada's 4/)
+  const withheld = step(/releases 0: Ada's 4 is withheld/)
 
   it('reconciles the recorded cure and withdrawal exactly', () => {
     expect(reconcile(intentOf(cure), cure.txhash, receipt(cure.txhash))).toEqual({ state: 'reconciled', note: 'paid 100000 umec; 100000 umec still owed' })
@@ -62,7 +62,7 @@ describe('reconcile', () => {
   })
 
   it('an included refusal is a failure with its reason, not a success', () => {
-    const stale = step(/outdated balance/)
+    const stale = step(/old balance is refused/)
     const r = reconcile(intentOf(stale), stale.txhash, receipt(stale.txhash))
     expect(r.state).toBe('failed')
     expect(r.note).toMatch(/expected 200000, actual 100000/)

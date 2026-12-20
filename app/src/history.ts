@@ -1,5 +1,5 @@
 /** Loads the contract's full history from chain and turns it into a replayable, captioned story. */
-import { allProposals, contractHistory, txByHash, units, type TxResponse } from './chain'
+import { DEPLOYMENT, allProposals, contractHistory, txByHash, units, type TxResponse } from './chain'
 import { normalize, replay, type ReplayState, type ReplayTx, type Terms } from './replay'
 import type { CircleView } from './types'
 import type { RecordedStep } from './verify'
@@ -23,7 +23,7 @@ export function nameOf(did: string): string {
 
 export async function loadChain(): Promise<Chain> {
   const [history, proposals] = await Promise.all([contractHistory(), allProposals()])
-  const txs = history.txs.map(normalize).filter((t): t is ReplayTx => !!t)
+  const txs = history.txs.map((t) => normalize(t, DEPLOYMENT.contract)).filter((t): t is ReplayTx => !!t)
   const terms = new Map<number, Terms>()
   const dids = new Map<string, string>()
   for (const p of proposals) {
@@ -124,11 +124,14 @@ function refusalDetail(reason: string): string {
   return `Refused on chain: ${reason}.`
 }
 
-/** Builds the story from successful transactions plus the recorded refusals, in block order. */
+/** The recorded run's last block; later activity on the contract is not part of the story. */
+export const STORY_END = Math.max(...(evidence as unknown as RecordedStep[]).map((s) => s.height))
+
+/** Builds the recorded story from successful transactions plus the recorded refusals, in block order. */
 export function buildStory(chain: Chain): Step[] {
   const didOf = (a: string) => chain.dids.get(a)
   const items = [
-    ...chain.txs.map((t) => ({ kind: 'ok' as const, height: t.height, t })),
+    ...chain.txs.filter((t) => t.height <= STORY_END).map((t) => ({ kind: 'ok' as const, height: t.height, t })),
     ...chain.refused.map((r) => ({ kind: 'refused' as const, height: Number(r.tx.height), r })),
   ].sort((a, b) => a.height - b.height)
 
@@ -146,7 +149,7 @@ export function buildStory(chain: Chain): Step[] {
         time: Math.floor(Date.parse(tx.timestamp) / 1000),
         chapter: (chapter = Math.max(chapter, refusalChapter(step))),
         title: step.label,
-        detail: refusalDetail(step.reason ?? tx.raw_log),
+        detail: step.reason && tx.raw_log.includes(step.reason) ? refusalDetail(step.reason) : `Refused on chain, but not for the recorded reason. The node reports: ${tx.raw_log.slice(0, 200)}`,
         outcome: 'refused',
         circle: [...state.circles.keys()][0],
         state,

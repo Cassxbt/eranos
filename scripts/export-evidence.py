@@ -10,22 +10,47 @@ log = Path(sys.argv[1]) if len(sys.argv) > 1 else runs[-1]
 KEY = ("refused", "draws 6", "revised Y", "latches", "exits", "stale")
 REASON = re.compile(r"message index: \d+: (.*?): execute wasm contract failed")
 HUMAN = {
-    "X round 1 resolve: Ada draws 6": "Circle X, turn 1: Ada receives her agreed 6 early",
-    "lock Y asking another 6: refused": "Circle Y asks for another 6 for Ada: refused, her ME ID would pass its cap",
-    "lock revised Y for 4 (circle 3)": "Circle Y re-agreed at 4 for Ada: locks, cap now fully used",
-    "Y round 1 resolve: Ada refused": "Circle Y settles but withholds Ada's 4: she is overdue in circle X",
-    "X round 2 resolve: miss latches savings-only": "Circle X, turn 2: Ada missed Ben's repayment; the circle turns savings-only",
-    "Eli exits X with his 20": "Eli takes back his 20, which was never advanced",
-    "retry with stale balance: refused": "Ada retries a repayment with an outdated balance: refused; the duplicate payment is rejected",
-    "a wallet with no ME ID proposes: refused": "A wallet with no ME ID tries to start a circle: refused",
+    "a wallet with no ME ID proposes: refused": "A wallet with no ME ID tries to propose a circle: refused",
+    "X round 1 resolve: Ada draws 6": "Circle 1, turn 1 settles: Ada is advanced her agreed 6",
+    "lock Y asking another 6: refused": "Proposal 2 cannot lock: Ada's 6 in use plus 6 more would pass her cap of 10",
+    "lock revised Y for 4 (circle 3)": "Proposal 3, approved in advance with Ada at 4, locks as Circle 3: her cap is now fully used",
+    "Y round 1 resolve: Ada refused": "Circle 3 settles and releases 0: Ada's 4 is withheld because she is overdue in Circle 1",
+    "X round 2 resolve: miss latches savings-only": "Circle 1, turn 2 settles: Ada's missed repayment to Ben is recorded and the circle becomes savings-only",
+    "Eli exits X with his 20": "Eli exits Circle 1: his 20, never advanced, is credited back to him",
+    "Eli withdraws": "Eli withdraws his 20",
+    "retry with stale balance: refused": "A repeat payment naming the old balance is refused: only 1 is still owed",
 }
+CIRCLE = {"X": "Circle 1", "Y": "Circle 3"}
+
+
+def human(label: str) -> str:
+    if label in HUMAN:
+        return HUMAN[label]
+    m = re.match(r"approve p(\d+) by (\w+)$", label)
+    if m:
+        return f"{m[2].title()} approves the exact terms of proposal {m[1]}"
+    m = re.match(r"([XY]) round (\d+) deposit (\w+)$", label)
+    if m:
+        return f"{CIRCLE[m[1]]}, turn {m[2]}: {m[3].title()} saves 10"
+    m = re.match(r"lock X \(circle 1\)$", label)
+    if m:
+        return "Proposal 1 locks as Circle 1 after all five approved"
+    return label
+
+
 story = []
+proposals = 0
 for line in log.read_text().splitlines():
     r = json.loads(line)
     refused = r["code"] != 0
     reason = REASON.search(r["raw_log"]) if refused else None
+    label = human(r["label"])
+    if r["label"].startswith("propose") and not refused:
+        proposals += 1
+        limits = ", ".join(str(v) for v in json.loads(r["label"].split(" ", 2)[2]))
+        label = f"Proposal {proposals}: Ada, Ben, Chi, Dara and Eli, limits {limits}"
     step = {
-        "label": HUMAN.get(r["label"], r["label"]),
+        "label": label,
         "txhash": r["txhash"],
         "height": r["height"],
         "time": r["time"],
@@ -34,6 +59,7 @@ for line in log.read_text().splitlines():
         "funds": str(r["funds_umec"]),
         "fee": sum(int(c["amount"]) for c in r["fee"] if c["denom"] == "umec"),
         "expect": "refused" if refused else "ok",
+        "code": r["code"],
         "wasm": r["wasm"],
         "key": any(k in r["label"] for k in KEY),
     }

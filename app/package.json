@@ -11,7 +11,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "capture": "LIVE=1 vitest run test/capture.test.ts",
+    "live": "LIVE=1 vitest run test/live.test.ts",
     "typecheck": "tsc -b"
   },
   "dependencies": {

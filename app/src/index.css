@@ -2035,3 +2035,20 @@ dl.review dd {
   display: flex;
   gap: 8px;
 }
+
+.verdict-scopes {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 14px;
+  margin: 14px 0 0;
+  font-size: 13px;
+}
+
+.verdict-scopes dt {
+  color: var(--ivory-2);
+}
+
+.verdict-scopes dd {
+  margin: 0;
+  white-space: nowrap;
+}

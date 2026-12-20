@@ -15,7 +15,7 @@ const MECHANISM = [
 ]
 
 /** Circle 3's settlement that withheld Ada's advance, pinned from the recording. */
-const WITHHELD = (evidence as unknown as RecordedStep[]).find((e) => e.key && /withholds/.test(e.label))!.txhash
+export const WITHHELD = (evidence as unknown as RecordedStep[]).find((e) => /overdue/.test(e.wasm.draw_refused ?? ''))!.txhash
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
