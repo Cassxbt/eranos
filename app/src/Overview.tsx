@@ -4,6 +4,8 @@ import { Choose } from './Choose'
 import { buildStory, circleViewOf, loadChain, nameOf, type Chain, type Step } from './history'
 import { Ring } from './Ring'
 import { StoryPlayer } from './StoryPlayer'
+import type { RecordedStep } from './verify'
+import evidence from './evidence.json'
 
 const MECHANISM = [
   ['You choose your limit', 'From nothing to a fifth of each contribution. Between any two members, the smaller limit applies, so nobody risks more than they agreed to.'],
@@ -11,6 +13,11 @@ const MECHANISM = [
   ['One miss stops new advances', 'The first missed repayment turns the circle savings-only. Members still waiting can take back every unit that was never advanced.'],
   ['A default follows the person', 'One ledger keyed to ME ID, not wallet, caps each person across every circle and blocks a defaulter everywhere, whichever wallet they use.'],
 ]
+
+/** Circle 3's settlement that withheld Ada's advance, pinned from the recording. */
+const WITHHELD = (evidence as unknown as RecordedStep[]).find((e) => e.key && /withholds/.test(e.label))!.txhash
+
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const utc = (seconds: number) => new Date(seconds * 1000).toISOString().slice(11, 19)
 
@@ -79,12 +86,15 @@ export function Overview() {
       .catch((e) => setError((e as Error).message))
   }, [])
   const steps = useMemo(() => (chain ? buildStory(chain) : []), [chain])
-  const [focus, setFocus] = useState<{ index: number; at: number }>()
-  const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  // A click before the history arrives is remembered and applied once it loads, so it never lands on the first step.
+  const [asked, setAsked] = useState(0)
+  const focus = useMemo(() => {
+    const index = steps.findIndex((s) => s.hash === WITHHELD)
+    return asked && index >= 0 ? { index, at: asked } : undefined
+  }, [asked, steps])
+  const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' })
   const watch = () => {
-    const withheld = chain?.txs.find((t) => 'resolve' in t.msg && /overdue/.test(t.attrs.draw_refused ?? ''))
-    const index = withheld ? steps.findIndex((s) => s.hash === withheld.hash) : -1
-    if (index >= 0) setFocus({ index, at: Date.now() })
+    setAsked(Date.now())
     go('story')
   }
 

@@ -73,7 +73,7 @@ function sentence(q: bigint, lends: bigint[], sim: ReturnType<typeof simulate>):
   const drew = could.filter((i) => sim.drew[i])
   const skipped = could.filter((i) => !sim.drew[i])
   const owing = [...sim.state.circles.get(1)!.arrears].filter(([k]) => Number(k.split(':')[1]) === DARA).map(([k]) => Number(k.split(':')[0]))
-  const parts = [`You let ${names(could)} each borrow up to ${units(q)} of your savings.`]
+  const parts = [`You let ${names(could)} each borrow up to ${q} ${q === 1n ? 'unit' : 'units'} of your savings.`]
   if (skipped.length) parts.push(`${names(skipped)} never ${skipped.length > 1 ? 'borrow' : 'borrows'}: after the first missed repayment the circle only returns savings.`)
   parts.push(
     owing.length

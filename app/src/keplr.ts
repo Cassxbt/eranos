@@ -35,15 +35,21 @@ declare global {
   }
 }
 
+/**
+ * Signing exists only in the local signing build (`npm run dev:signing`). The public build is read-only:
+ * Vite replaces this with a constant, so no wallet call, account request or signer import can run in it.
+ */
+export const SIGNING = __SIGNING__
+
 const currency = { coinDenom: 'MEC', coinMinimalDenom: NETWORK.denom, coinDecimals: NETWORK.decimals }
 
 export function hasKeplr(): boolean {
-  return typeof window !== 'undefined' && !!window.keplr
+  return SIGNING && typeof window !== 'undefined' && !!window.keplr
 }
 
 export async function connect(): Promise<KeplrKey> {
-  const keplr = window.keplr
-  if (!keplr) throw new Error('Keplr is not installed in this browser.')
+  const keplr = SIGNING ? window.keplr : undefined
+  if (!keplr) throw new Error(SIGNING ? 'Keplr is not installed in this browser.' : 'This is the read-only build. Signing is switched off.')
   await keplr.experimentalSuggestChain({
     chainId: NETWORK.chainId,
     chainName: NETWORK.chainName,
@@ -69,12 +75,14 @@ export async function connect(): Promise<KeplrKey> {
 
 /** Fires when the user switches accounts in Keplr. Returns an unsubscribe function. */
 export function onAccountChange(listener: () => void): () => void {
+  if (!SIGNING) return () => {}
   window.addEventListener('keplr_keystorechange', listener)
   return () => window.removeEventListener('keplr_keystorechange', listener)
 }
 
 /** The active Keplr account if this site is already enabled, without prompting. */
 export async function activeAccount(): Promise<string | null> {
+  if (!SIGNING) return null
   try {
     return window.keplr ? (await window.keplr.getKey(NETWORK.chainId)).bech32Address : null
   } catch {

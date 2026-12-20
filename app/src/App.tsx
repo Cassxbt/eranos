@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { DEPLOYMENT, NETWORK, latestBlock, shortHash } from './chain'
+import { SIGNING } from './keplr'
 import { Judges } from './Judges'
 import { MemberPage } from './MemberPage'
 import { Overview } from './Overview'
@@ -38,7 +39,13 @@ function StatusStrip() {
   return (
     <div className={`strip ${down ? 'strip-down' : ''}`} role="status">
       <span className="pulse" aria-hidden />
-      <span>{down ? 'ME Hub testnet unreachable · nothing below is asserted as live' : 'Live on ME Hub testnet'}</span>
+      <span>
+        {down ? 'ME Hub testnet unreachable · nothing below is asserted as live' : height ? 'Reading ME Hub testnet' : 'Connecting to ME Hub testnet…'}
+      </span>
+      <span className="strip-sep" aria-hidden>
+        ·
+      </span>
+      <span>{SIGNING ? 'Local signing build' : 'Read-only build · signing off'}</span>
       <span className="strip-sep hide-sm" aria-hidden>
         ·
       </span>
@@ -86,9 +93,11 @@ export default function App() {
             )
           })}
         </nav>
-        <a href="#/app" className="button button-brass masthead-cta">
-          Open the app
-        </a>
+        {page !== 'app' && (
+          <a href="#/app" className="button button-brass masthead-cta">
+            Open the app
+          </a>
+        )}
       </header>
       <main>
         {page === 'overview' && <Overview />}

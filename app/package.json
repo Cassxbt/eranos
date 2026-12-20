@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:signing": "VITE_SIGNING=on vite",
     "build": "tsc -b && vite build",
+    "build:signing": "tsc -b && VITE_SIGNING=on vite build --outDir dist-signing",
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",

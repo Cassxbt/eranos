@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChainUnavailable, allProposals, explorerTx, formatMec, latestBlock, shortHash, smart, txByHash, units, UNIT } from './chain'
 import { nameOf } from './history'
-import { activeAccount, connect, feeFor, hasKeplr, onAccountChange } from './keplr'
+import { SIGNING, activeAccount, connect, feeFor, hasKeplr, onAccountChange } from './keplr'
 import { actionsFor, plural, positionOf, when, withdrawAction, type Action, type Position } from './position'
 import { Ring } from './Ring'
 import type { AccountView, CircleView, IdentityView } from './types'
@@ -134,7 +134,7 @@ function SignatureCard({ action, signer, recheck, onDone }: { action: Action; si
   }
 
   const sign = async () => {
-    if (!signer) return
+    if (!__SIGNING__ || !signer) return
     setState({ phase: 'signing' })
     try {
       const fresh = await recheck()
@@ -198,7 +198,9 @@ function SignatureCard({ action, signer, recheck, onDone }: { action: Action; si
             {state.phase === 'signing' ? 'Waiting for Keplr…' : state.phase === 'pending' ? 'Waiting for the block…' : 'Sign with Keplr'}
           </button>
         ) : (
-          <span className="dim small">Read-only. Connect the wallet that controls this ME ID to sign.</span>
+          <span className="dim small">
+            {SIGNING ? 'Read-only. Connect the wallet that controls this ME ID to sign.' : 'Read-only build: signing is switched off. This shows exactly what the controller would sign.'}
+          </span>
         )}
         {'hash' in state && state.hash && (
           <a href={explorerTx(state.hash)} target="_blank" rel="noreferrer" className="mono small">
@@ -354,9 +356,11 @@ export function MemberPage() {
               {m.name}
             </button>
           ))}
-          <button className="viewer viewer-wallet" onClick={connectWallet} disabled={!hasKeplr()} title={hasKeplr() ? '' : 'Keplr is not installed'}>
-            {wallet ? `Keplr ${wallet.slice(0, 9)}…` : 'Connect Keplr'}
-          </button>
+          {SIGNING && (
+            <button className="viewer viewer-wallet" onClick={connectWallet} disabled={!hasKeplr()} title={hasKeplr() ? '' : 'Keplr is not installed'}>
+              {wallet ? `Keplr ${wallet.slice(0, 9)}…` : 'Connect Keplr'}
+            </button>
+          )}
         </div>
         <details className="lookup">
           <summary className="micro">Look up any wallet</summary>
