@@ -1,6 +1,7 @@
 /** Loads the contract's full history from chain and turns it into a replayable, captioned story. */
 import { DEPLOYMENT, allProposals, contractHistory, txByHash, units, type TxResponse } from './chain'
 import { normalize, replay, type ReplayState, type ReplayTx, type Terms } from './replay'
+import { withheldBecause } from './position'
 import type { CircleView } from './types'
 import type { RecordedStep } from './verify'
 import demo from './demo-members.json'
@@ -183,16 +184,16 @@ export function buildStory(chain: Chain): Step[] {
       case 'resolve': {
         const c = state.circles.get(body.circle)!
         const payee = nameOf(c.seats[body.round].did)
-        title = `Turn ${body.round + 1} settles: ${payee} receives ${units(a.credited ?? '0')}`
-        const parts = [`${units(a.saved ?? '0')} own savings`, `${units(a.repaid ?? '0')} repaid`, `${units(a.drawn ?? '0')} early`]
+        title = `Circle ${body.circle}, turn ${body.round + 1} settles: ${payee} is credited ${units(a.credited ?? '0')}`
+        const parts = [`${units(a.saved ?? '0')} own savings`, `${units(a.repaid ?? '0')} repaid`, `${units(a.drawn ?? '0')} advanced`]
         detail = parts.join(' + ') + '.'
         if (a.missed) {
           chapter = Math.max(chapter, 3)
           const debtors = a.missed.split(',').map((i) => nameOf(c.seats[Number(i)].did)).join(' and ')
-          detail += ` ${debtors} missed a repayment due this turn: the circle is now savings-only and that ME ID is blocked from new borrowing in every Eranos circle.`
+          detail += ` ${debtors} missed a repayment due this turn: the circle is now savings-only and that ME ID is blocked from new borrowing on this Eranos contract.`
         } else if (a.draw_refused) {
           chapter = Math.max(chapter, 3)
-          detail += ` ${payee}'s agreed advance of ${units(c.seats[body.round].advance)} was withheld: ${a.draw_refused}.`
+          detail += ` ${payee}'s agreed advance of ${units(c.seats[body.round].advance)} was withheld because ${withheldBecause(a.draw_refused, (i) => nameOf(c.seats[i].did))}. The settlement itself succeeded.`
         } else if (BigInt(a.drawn ?? '0') > 0n) {
           chapter = Math.max(chapter, 1)
         }
@@ -204,13 +205,13 @@ export function buildStory(chain: Chain): Step[] {
         break
       case 'exit':
         chapter = Math.max(chapter, 4)
-        title = `${who} exits with ${units(a.amount ?? '0')}`
-        detail = 'Savings that were never advanced to anyone, released in full. Any repayment still owed reaches them later.'
+        title = `${who} exits and is credited ${units(a.amount ?? '0')}`
+        detail = 'Savings that were never advanced to anyone, credited in full and withdrawn separately. Any repayment still owed reaches the same ME ID later.'
         break
       case 'cure':
         chapter = Math.max(chapter, 4)
-        title = `${who} repays ${units(t.funds)} of an overdue debt`
-        detail = `Credited to ${nameOf(state.circles.get(body.circle)!.seats[body.creditor].did)}; ${units(a.remaining ?? '0')} still owed. Borrowing stays blocked.`
+        title = `${who} pays ${units(t.funds)} of an overdue debt`
+        detail = `Credited to ${nameOf(state.circles.get(body.circle)!.seats[body.creditor].did)}; ${units(a.remaining ?? '0')} still owed. The ME ID stays blocked from new borrowing on this contract.`
         break
       default:
         continue

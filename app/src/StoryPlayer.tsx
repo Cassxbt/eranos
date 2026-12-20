@@ -9,8 +9,8 @@ const CAP = BigInt(deployment.instantiate_msg.borrow_cap)
 
 function CapMeters({ step }: { step: Step }) {
   return (
-    <div className="meters" aria-label="Borrowing used per ME ID, across all circles">
-      <div className="micro">Borrowing per ME ID · all circles</div>
+    <div className="meters" aria-label="Borrowing in use per ME ID on this Eranos contract">
+      <div className="micro">Borrowing per ME ID · this contract</div>
       {demo.map((m) => {
         const used = step.state.used.get(m.did) ?? 0n
         const blocked = step.state.blocked.has(m.did)

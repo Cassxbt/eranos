@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { DEPLOYMENT, NETWORK, latestBlock, shortHash } from './chain'
-import { SIGNING } from './keplr'
+import { DEPLOYMENT, NETWORK, latestBlock } from './chain'
 import { Judges } from './Judges'
+import { SIGNING } from './keplr'
 import { MemberPage } from './MemberPage'
 import { Overview } from './Overview'
 import { ProofPage } from './ProofPage'
+import { DECISION } from './recording'
 
 function useRoute(): string {
   const read = () => window.location.hash.replace(/^#/, '') || '/'
@@ -20,55 +21,46 @@ function useRoute(): string {
   return route
 }
 
-function StatusStrip() {
-  const [height, setHeight] = useState<number | null>(null)
-  const [down, setDown] = useState(false)
+/** The node's latest block, as a source label. Nothing is called live before a header has been read. */
+function NodeStatus() {
+  const [state, setState] = useState<{ height?: number; down?: boolean }>({})
   useEffect(() => {
     let live = true
     const tick = () =>
-      latestBlock()
-        .then((b) => live && (setHeight(b.height), setDown(false)))
-        .catch(() => live && setDown(true))
+      latestBlock().then(
+        (b) => live && setState({ height: b.chainId === NETWORK.chainId ? b.height : undefined, down: b.chainId !== NETWORK.chainId }),
+        () => live && setState((s) => ({ ...s, down: true })),
+      )
     tick()
-    const id = setInterval(tick, 8_000)
+    const id = setInterval(tick, 10_000)
     return () => {
       live = false
       clearInterval(id)
     }
   }, [])
   return (
-    <div className={`strip ${down ? 'strip-down' : ''}`} role="status">
-      <span className="pulse" aria-hidden />
-      <span>
-        {down ? 'ME Hub testnet unreachable · nothing below is asserted as live' : height ? 'Reading ME Hub testnet' : 'Connecting to ME Hub testnet…'}
-      </span>
-      <span className="strip-sep" aria-hidden>
-        ·
-      </span>
-      <span>{SIGNING ? 'Local signing build' : 'Read-only build · signing off'}</span>
-      <span className="strip-sep hide-sm" aria-hidden>
-        ·
-      </span>
-      <span className="mono hide-sm">{NETWORK.chainId}</span>
-      {height && (
-        <>
-          <span className="strip-sep" aria-hidden>
-            ·
-          </span>
-          <span className="mono">block {height.toLocaleString()}</span>
-        </>
-      )}
-      <span className="strip-sep hide-sm" aria-hidden>
-        ·
-      </span>
-      <span className="mono hide-sm">contract {shortHash(DEPLOYMENT.contract)}</span>
-    </div>
+    <span className="node-status" role="status">
+      <span className={`node-dot ${state.down ? 'node-dot-down' : state.height ? 'node-dot-up' : ''}`} aria-hidden />
+      {state.down ? 'ME Hub node unreachable' : state.height ? `ME Hub testnet · block ${state.height.toLocaleString()}` : 'Connecting to ME Hub testnet…'}
+    </span>
+  )
+}
+
+function Wordmark() {
+  return (
+    <svg width="47" height="32" viewBox="0 0 54 36" aria-hidden="true">
+      <g stroke="#e9c686" fill="none" strokeWidth="1.2">
+        <circle cx="17" cy="18" r="15" />
+        <circle cx="37" cy="18" r="15" />
+        <path d="M27 7Q37 18 27 29Q17 18 27 7Z M5 18H49M10 10H25M10 26H25" />
+      </g>
+    </svg>
   )
 }
 
 const NAV: [string, string][] = [
-  ['/', 'Overview'],
-  ['/app', 'App'],
+  ['/limit', 'Try a limit'],
+  ['/app', 'Member app'],
   ['/proof', 'Proof'],
   ['/judges', 'For judges'],
 ]
@@ -77,40 +69,44 @@ export default function App() {
   const route = useRoute()
   const page = route.startsWith('/app') ? 'app' : route.startsWith('/proof') ? 'proof' : route.startsWith('/judges') ? 'judges' : 'overview'
   return (
-    <>
-      <StatusStrip />
-      <header className="masthead">
-        <a href="#/" className="wordmark" aria-label="Eranos home">
-          Eranos<span className="wordmark-greek">ἔρανος</span>
+    <div className="shell">
+      <a className="skip" href="#main" onClick={(e) => (e.preventDefault(), document.getElementById('main')?.focus())}>
+        Skip to content
+      </a>
+      <header className="site-head">
+        <a href="#/" className="brand" aria-label="Eranos home">
+          <Wordmark />
+          Eranos
         </a>
+        <span className="mini hide-md">
+          Recorded on ME Hub testnet / {DECISION.date} · {SIGNING ? 'local signing build' : 'read-only'}
+        </span>
         <nav aria-label="Main">
-          {NAV.map(([path, label]) => {
-            const current = (path === '/' && page === 'overview') || (path !== '/' && route.startsWith(path))
-            return (
-              <a key={path} href={`#${path}`} aria-current={current ? 'page' : undefined}>
-                {label}
-              </a>
-            )
-          })}
+          {NAV.map(([path, label]) => (
+            <a key={path} href={`#${path}`} aria-current={route.startsWith(path) ? 'page' : undefined}>
+              {label}
+            </a>
+          ))}
         </nav>
-        {page !== 'app' && (
-          <a href="#/app" className="button button-brass masthead-cta">
-            Open the app
-          </a>
-        )}
       </header>
-      <main>
-        {page === 'overview' && <Overview />}
+      <main id="main" tabIndex={-1}>
+        {page === 'overview' && <Overview focus={route.startsWith('/limit') ? 'limit' : undefined} />}
         {page === 'app' && <MemberPage />}
         {page === 'proof' && <ProofPage />}
         {page === 'judges' && <Judges />}
       </main>
       <footer className="colophon">
-        <span className="wordmark small">Eranos</span>
         <span>
-          Built by XI LABS for Meta Earth Hackathon 2026: HARBOR. A pilot on ME Hub testnet; not audited and not for real savings.
+          Eranos / Built by XI LABS for Meta Earth Hackathon 2026: HARBOR · A pilot on ME Hub testnet, not audited and not for real savings ·{' '}
+          {SIGNING ? 'Local signing build' : 'Read-only build: no wallet is ever contacted'}
+        </span>
+        <span className="mono">
+          <NodeStatus /> · code {DEPLOYMENT.codeId} · times in UTC ·{' '}
+          <a href="/fonts/instrumentserif-OFL.txt" target="_blank" rel="noreferrer">
+            font licenses
+          </a>
         </span>
       </footer>
-    </>
+    </div>
   )
 }
