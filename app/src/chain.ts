@@ -157,6 +157,7 @@ export function shortHash(h: string): string {
   return `${h.slice(0, 6)}…${h.slice(-4)}`
 }
 
+/** Meta Earth's official testnet explorer. */
 export function explorerTx(h: string): string {
-  return `${NETWORK.lcd}/cosmos/tx/v1beta1/txs/${h}`
+  return `https://www.explorer-testnet.me/en-US/transactions/${h}`
 }

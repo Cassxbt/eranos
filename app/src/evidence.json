@@ -48,7 +48,7 @@
     "key": false
   },
   {
-    "label": "X round 1 resolve: Ada draws 6",
+    "label": "Circle X, turn 1: Ada receives her agreed 6 early",
     "txhash": "E547AC569EA0CC759D48EAA98B50759E26D8A99416D2D161F32AC41C6CD0DC12",
     "expect": "ok",
     "key": true
@@ -60,13 +60,13 @@
     "key": false
   },
   {
-    "label": "lock Y asking another 6: refused",
+    "label": "Circle Y asks for another 6 for Ada: refused, her ME ID would pass its cap",
     "txhash": "31E0A384AF9945C2646D25483B4E2DF1D8E13B136A26170E287EFCF4C29B8B48",
     "expect": "refused",
     "key": true
   },
   {
-    "label": "lock revised Y for 4 (circle 3)",
+    "label": "Circle Y re-agreed at 4 for Ada: locks, cap now fully used",
     "txhash": "9AB23D63D417C88B817C8A7411484F4079FFC80468800E602DF4F0779DD4F6E6",
     "expect": "ok",
     "key": true
@@ -114,13 +114,13 @@
     "key": false
   },
   {
-    "label": "Y round 1 resolve: Ada refused",
+    "label": "Circle Y settles but withholds Ada's 4: she is overdue in circle X",
     "txhash": "08882EABA645BD3BD11E3CAC9DCE257FB503E6DB8CC655276B0BA293E5303D95",
     "expect": "ok",
     "key": true
   },
   {
-    "label": "X round 2 resolve: miss latches savings-only",
+    "label": "Circle X, turn 2: Ada missed Ben's repayment; the circle turns savings-only",
     "txhash": "F7D7AE0947F13E5DA77A4D1C1C06A946CCC8CB08DBB6B1D8EECEB611AD1525F6",
     "expect": "ok",
     "key": true
@@ -132,7 +132,7 @@
     "key": false
   },
   {
-    "label": "Eli exits X with his 20",
+    "label": "Eli takes back his 20, which was never advanced",
     "txhash": "AE55B4869E6F6E40D6FBA2D24F3100426A92EEDEC7AC283045B99FD37F5A65B3",
     "expect": "ok",
     "key": true
@@ -150,7 +150,7 @@
     "key": false
   },
   {
-    "label": "retry with stale balance: refused",
+    "label": "Ada retries a repayment with an outdated balance: refused, nothing charged twice",
     "txhash": "69B643BC2CCD30B6663B2EA4BC5EAE7B9DC2A45E1C7711B0C57C4A460C24B4F9",
     "expect": "refused",
     "key": true

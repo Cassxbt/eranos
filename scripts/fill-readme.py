@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 dep = json.loads((ROOT / "artifacts/testnet-deployment.json").read_text())
 log = sorted((ROOT / "artifacts").glob("testnet-run-*.jsonl"))[-1]
-LCD = "https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/"
+LCD = "https://www.explorer-testnet.me/en-US/transactions/"
 rows = ["| # | Step | Result | Gas | Transaction |", "|---|---|---|---|---|"]
 n = 0
 for line in log.read_text().splitlines():

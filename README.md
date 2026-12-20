@@ -28,30 +28,30 @@ One unit is 100,000 umec (0.001 test MEC); contribution C = 10 units, cap = 10 u
 
 | # | Step | Result | Gas | Transaction |
 |---|---|---|---|---|
-| 1 | lock X (circle 1) | included | 330,231 | [`EF1DB6EEDA…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/EF1DB6EEDA532BEC8B8515A3E6369229AC257B3D940C9678E17DDDD55772CFF6) |
-| 2 | X round 1 deposit ben | included | 262,812 | [`F6C39D3303…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/F6C39D33030EE09B325960BF7099C71627873A0684CFCD044FBBCF6860D5DA25) |
-| 3 | X round 1 deposit chi | included | 259,801 | [`BE8064FD0A…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/BE8064FD0AD1341835EFCEC3BCF20513AF330104DF80BC9A4A602AE52D011DB1) |
-| 4 | X round 1 deposit dara | included | 259,970 | [`F6793689BC…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/F6793689BCCB3D7D4B93E0EE6BDE7566BF8A5044DFAF9F2B8D3F5D2FFB246904) |
-| 5 | X round 1 deposit eli | included | 260,137 | [`F6C1C65B06…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/F6C1C65B06A81DCEE1C9B12DC18816A8231EC479489D49A7A288214F64B058B2) |
-| 6 | X round 1 resolve: Ada draws 6 | included · credited 6 units, advance 6 | 274,316 | [`E547AC569E…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/E547AC569EA0CC759D48EAA98B50759E26D8A99416D2D161F32AC41C6CD0DC12) |
-| 7 | Ada withdraws her 6 | included · 6 units | 210,034 | [`F528E8B42E…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/F528E8B42E4584ED585FEA0FE9771AEF7EE9AF9FB31A3F080FC52F8A2B9B66A2) |
-| 8 | lock Y asking another 6: refused | **refused**: borrowing capacity exceeded for ME ID 2612197350455: in use 600000, requested 600000, cap 1000000 | 206,771 | [`31E0A384AF…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/31E0A384AF9945C2646D25483B4E2DF1D8E13B136A26170E287EFCF4C29B8B48) |
-| 9 | lock revised Y for 4 (circle 3) | included | 364,971 | [`9AB23D63D4…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/9AB23D63D417C88B817C8A7411484F4079FFC80468800E602DF4F0779DD4F6E6) |
-| 10 | X round 2 deposit chi | included | 260,187 | [`FF4710F23D…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/FF4710F23DE514C8F557703F357FC0987963951771E60C4DCF1C02D3D098B980) |
-| 11 | X round 2 deposit dara | included | 260,187 | [`066E46EC8C…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/066E46EC8C378F9A9AA51C76AC6E452942C67E33B05368EC9E5A4736D7E814AB) |
-| 12 | X round 2 deposit eli | included | 260,155 | [`B05CE98E93…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/B05CE98E933864FAE93AF476207F6AAC99D0BC042CB52A36484051ECBDCE9D08) |
-| 13 | Y round 1 deposit ben | included | 260,137 | [`E1AD3EC0FF…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/E1AD3EC0FF8AB8BCD248DFBA54B1FD0327C2F4D9152822CC8C29211AECCF3903) |
-| 14 | Y round 1 deposit chi | included | 260,304 | [`C6B34BEB74…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/C6B34BEB7447E78DC68484081F3170C40AF3DD6222446046ABB946AB0A0CE39A) |
-| 15 | Y round 1 deposit dara | included | 260,473 | [`61E5142F7C…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/61E5142F7CE02154D471E96F63DAAD7067590C6216DB6F5023BDED62E9229729) |
-| 16 | Y round 1 deposit eli | included | 260,672 | [`0C34483974…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/0C3448397490A5EE4A1424586131FF998A42E0C652E3D43D3795BB3B80B7E026) |
-| 17 | Y round 1 resolve: Ada refused | included · credited 0 units, advance 0 · **advance refused**: recipient ME ID 2612197350455 has an overdue repayment | 253,024 | [`08882EABA6…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/08882EABA645BD3BD11E3CAC9DCE257FB503E6DB8CC655276B0BA293E5303D95) |
-| 18 | X round 2 resolve: miss latches savings-only | included · credited 8 units, advance 0 · **advance refused**: circle is savings-only after a missed repayment · **missed repayment → savings-only** | 265,391 | [`F7D7AE0947…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/F7D7AE0947F13E5DA77A4D1C1C06A946CCC8CB08DBB6B1D8EECEB611AD1525F6) |
-| 19 | Ben withdraws his 8 | included · 8 units | 209,965 | [`5FBBF569AD…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/5FBBF569AD7D4D377BFF0453CE45B0621771F337C542905EF9356D5324C49704) |
-| 20 | Eli exits X with his 20 | included · 20 units | 244,660 | [`AE55B4869E…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/AE55B4869E6F6E40D6FBA2D24F3100426A92EEDEC7AC283045B99FD37F5A65B3) |
-| 21 | Eli withdraws | included · 20 units | 209,967 | [`B0B8658267…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/B0B86582670A366D9E40E56BAA12937B298E3A66A9E334D795DD85892FC42156) |
-| 22 | Ada repays 1 of the 2 she owes Ben | included · 1 units | 234,535 | [`7A402508EE…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/7A402508EEA81181F8A3A983117178C939C576B652BF0909E131EC19568333A1) |
-| 23 | retry with stale balance: refused | **refused**: outstanding balance changed: expected 200000, actual 100000 | 219,935 | [`69B643BC2C…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/69B643BC2CCD30B6663B2EA4BC5EAE7B9DC2A45E1C7711B0C57C4A460C24B4F9) |
-| 24 | Ben withdraws the 1 | included · 1 units | 209,962 | [`CEC7985265…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/CEC798526568751EE1AF6202062B812BFAF6F70CF4EA34E4062938D3CE5B19FC) |
+| 1 | lock X (circle 1) | included | 330,231 | [`EF1DB6EEDA…`](https://www.explorer-testnet.me/en-US/transactions/EF1DB6EEDA532BEC8B8515A3E6369229AC257B3D940C9678E17DDDD55772CFF6) |
+| 2 | X round 1 deposit ben | included | 262,812 | [`F6C39D3303…`](https://www.explorer-testnet.me/en-US/transactions/F6C39D33030EE09B325960BF7099C71627873A0684CFCD044FBBCF6860D5DA25) |
+| 3 | X round 1 deposit chi | included | 259,801 | [`BE8064FD0A…`](https://www.explorer-testnet.me/en-US/transactions/BE8064FD0AD1341835EFCEC3BCF20513AF330104DF80BC9A4A602AE52D011DB1) |
+| 4 | X round 1 deposit dara | included | 259,970 | [`F6793689BC…`](https://www.explorer-testnet.me/en-US/transactions/F6793689BCCB3D7D4B93E0EE6BDE7566BF8A5044DFAF9F2B8D3F5D2FFB246904) |
+| 5 | X round 1 deposit eli | included | 260,137 | [`F6C1C65B06…`](https://www.explorer-testnet.me/en-US/transactions/F6C1C65B06A81DCEE1C9B12DC18816A8231EC479489D49A7A288214F64B058B2) |
+| 6 | X round 1 resolve: Ada draws 6 | included · credited 6 units, advance 6 | 274,316 | [`E547AC569E…`](https://www.explorer-testnet.me/en-US/transactions/E547AC569EA0CC759D48EAA98B50759E26D8A99416D2D161F32AC41C6CD0DC12) |
+| 7 | Ada withdraws her 6 | included · 6 units | 210,034 | [`F528E8B42E…`](https://www.explorer-testnet.me/en-US/transactions/F528E8B42E4584ED585FEA0FE9771AEF7EE9AF9FB31A3F080FC52F8A2B9B66A2) |
+| 8 | lock Y asking another 6: refused | **refused**: borrowing capacity exceeded for ME ID 2612197350455: in use 600000, requested 600000, cap 1000000 | 206,771 | [`31E0A384AF…`](https://www.explorer-testnet.me/en-US/transactions/31E0A384AF9945C2646D25483B4E2DF1D8E13B136A26170E287EFCF4C29B8B48) |
+| 9 | lock revised Y for 4 (circle 3) | included | 364,971 | [`9AB23D63D4…`](https://www.explorer-testnet.me/en-US/transactions/9AB23D63D417C88B817C8A7411484F4079FFC80468800E602DF4F0779DD4F6E6) |
+| 10 | X round 2 deposit chi | included | 260,187 | [`FF4710F23D…`](https://www.explorer-testnet.me/en-US/transactions/FF4710F23DE514C8F557703F357FC0987963951771E60C4DCF1C02D3D098B980) |
+| 11 | X round 2 deposit dara | included | 260,187 | [`066E46EC8C…`](https://www.explorer-testnet.me/en-US/transactions/066E46EC8C378F9A9AA51C76AC6E452942C67E33B05368EC9E5A4736D7E814AB) |
+| 12 | X round 2 deposit eli | included | 260,155 | [`B05CE98E93…`](https://www.explorer-testnet.me/en-US/transactions/B05CE98E933864FAE93AF476207F6AAC99D0BC042CB52A36484051ECBDCE9D08) |
+| 13 | Y round 1 deposit ben | included | 260,137 | [`E1AD3EC0FF…`](https://www.explorer-testnet.me/en-US/transactions/E1AD3EC0FF8AB8BCD248DFBA54B1FD0327C2F4D9152822CC8C29211AECCF3903) |
+| 14 | Y round 1 deposit chi | included | 260,304 | [`C6B34BEB74…`](https://www.explorer-testnet.me/en-US/transactions/C6B34BEB7447E78DC68484081F3170C40AF3DD6222446046ABB946AB0A0CE39A) |
+| 15 | Y round 1 deposit dara | included | 260,473 | [`61E5142F7C…`](https://www.explorer-testnet.me/en-US/transactions/61E5142F7CE02154D471E96F63DAAD7067590C6216DB6F5023BDED62E9229729) |
+| 16 | Y round 1 deposit eli | included | 260,672 | [`0C34483974…`](https://www.explorer-testnet.me/en-US/transactions/0C3448397490A5EE4A1424586131FF998A42E0C652E3D43D3795BB3B80B7E026) |
+| 17 | Y round 1 resolve: Ada refused | included · credited 0 units, advance 0 · **advance refused**: recipient ME ID 2612197350455 has an overdue repayment | 253,024 | [`08882EABA6…`](https://www.explorer-testnet.me/en-US/transactions/08882EABA645BD3BD11E3CAC9DCE257FB503E6DB8CC655276B0BA293E5303D95) |
+| 18 | X round 2 resolve: miss latches savings-only | included · credited 8 units, advance 0 · **advance refused**: circle is savings-only after a missed repayment · **missed repayment → savings-only** | 265,391 | [`F7D7AE0947…`](https://www.explorer-testnet.me/en-US/transactions/F7D7AE0947F13E5DA77A4D1C1C06A946CCC8CB08DBB6B1D8EECEB611AD1525F6) |
+| 19 | Ben withdraws his 8 | included · 8 units | 209,965 | [`5FBBF569AD…`](https://www.explorer-testnet.me/en-US/transactions/5FBBF569AD7D4D377BFF0453CE45B0621771F337C542905EF9356D5324C49704) |
+| 20 | Eli exits X with his 20 | included · 20 units | 244,660 | [`AE55B4869E…`](https://www.explorer-testnet.me/en-US/transactions/AE55B4869E6F6E40D6FBA2D24F3100426A92EEDEC7AC283045B99FD37F5A65B3) |
+| 21 | Eli withdraws | included · 20 units | 209,967 | [`B0B8658267…`](https://www.explorer-testnet.me/en-US/transactions/B0B86582670A366D9E40E56BAA12937B298E3A66A9E334D795DD85892FC42156) |
+| 22 | Ada repays 1 of the 2 she owes Ben | included · 1 units | 234,535 | [`7A402508EE…`](https://www.explorer-testnet.me/en-US/transactions/7A402508EEA81181F8A3A983117178C939C576B652BF0909E131EC19568333A1) |
+| 23 | retry with stale balance: refused | **refused**: outstanding balance changed: expected 200000, actual 100000 | 219,935 | [`69B643BC2C…`](https://www.explorer-testnet.me/en-US/transactions/69B643BC2CCD30B6663B2EA4BC5EAE7B9DC2A45E1C7711B0C57C4A460C24B4F9) |
+| 24 | Ben withdraws the 1 | included · 1 units | 209,962 | [`CEC7985265…`](https://www.explorer-testnet.me/en-US/transactions/CEC798526568751EE1AF6202062B812BFAF6F70CF4EA34E4062938D3CE5B19FC) |
 <!-- story:end -->
 
 Two refusals matter, and they are different:

@@ -39,10 +39,10 @@ function StatusStrip() {
     <div className={`strip ${down ? 'strip-down' : ''}`} role="status">
       <span className="pulse" aria-hidden />
       <span>{down ? 'ME Hub testnet unreachable · nothing below is asserted as live' : 'Live on ME Hub testnet'}</span>
-      <span className="strip-sep" aria-hidden>
+      <span className="strip-sep hide-sm" aria-hidden>
         ·
       </span>
-      <span className="mono">{NETWORK.chainId}</span>
+      <span className="mono hide-sm">{NETWORK.chainId}</span>
       {height && (
         <>
           <span className="strip-sep" aria-hidden>
