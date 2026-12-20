@@ -1961,3 +1961,77 @@ button.link:hover {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+fieldset.viewers {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+fieldset.viewers legend {
+  padding: 0;
+  margin-bottom: 12px;
+}
+
+label.viewer {
+  position: relative;
+  cursor: pointer;
+}
+
+label.viewer input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+label.viewer:has(input:focus-visible) {
+  outline: 1.5px solid var(--brass);
+  outline-offset: 2px;
+}
+
+dl.review {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 4px 0 12px;
+  font-size: 13.5px;
+}
+
+dl.review dt {
+  color: var(--ivory-3);
+}
+
+dl.review dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.wrap {
+  overflow-wrap: anywhere;
+}
+
+.pending {
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  padding: 14px 18px;
+  margin: 0 0 24px;
+}
+
+.pending ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.pending-row {
+  display: grid;
+  gap: 4px;
+}
+
+.pending-actions {
+  display: flex;
+  gap: 8px;
+}

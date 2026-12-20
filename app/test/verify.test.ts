@@ -2,13 +2,13 @@
  * The proof page's verdict under each manipulation the reviewers listed. Every case starts from the
  * captured live evidence (test/fixture.json), changes one thing, and asserts the top-level verdict.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { tamper, verify, type Inputs, type Group, type Status } from '../src/verify'
 
-const path = new URL('./fixture.json', import.meta.url)
-const fixture: Inputs | undefined = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : undefined
-const fresh = () => structuredClone(fixture!) as Inputs
+// A missing fixture fails the suite loudly; it never skips.
+const fixture: Inputs = JSON.parse(readFileSync(new URL('./fixture.json', import.meta.url), 'utf8'))
+const fresh = () => structuredClone(fixture) as Inputs
 const down = { ok: false as const, error: '503 Service Unavailable' }
 
 async function expectVerdict(inputs: Inputs, verdict: Status, group?: Group) {
@@ -20,7 +20,7 @@ async function expectVerdict(inputs: Inputs, verdict: Status, group?: Group) {
 
 const refusal = (i: Inputs, pattern: RegExp) => i.recorded.find((s) => s.expect === 'refused' && pattern.test(s.reason ?? ''))!
 
-describe.runIf(fixture)('proof verdict', () => {
+describe('proof verdict', () => {
   it('verifies the untouched evidence', async () => {
     const r = await expectVerdict(fresh(), 'pass')
     expect(r.checks.length).toBeGreaterThan(80)

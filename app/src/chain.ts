@@ -44,12 +44,16 @@ export async function allProposals(): Promise<ProposalView[]> {
   }
 }
 
+/** Each node read gets this long before it is reported as unavailable. */
+export const READ_TIMEOUT_MS = 15_000
+
 async function get<T>(path: string): Promise<T> {
   let response: Response
   try {
-    response = await fetch(NETWORK.lcd + path)
+    response = await fetch(NETWORK.lcd + path, { signal: AbortSignal.timeout(READ_TIMEOUT_MS) })
   } catch (e) {
-    throw new ChainUnavailable(`ME Hub node unreachable: ${(e as Error).message}`)
+    const timedOut = (e as Error).name === 'TimeoutError'
+    throw new ChainUnavailable(timedOut ? `ME Hub node did not answer within ${READ_TIMEOUT_MS / 1000} s` : `ME Hub node unreachable: ${(e as Error).message}`)
   }
   if (!response.ok) {
     const body = await response.text()
@@ -106,11 +110,11 @@ export async function contractHistory(): Promise<{ txs: TxResponse[]; total: num
   return { txs, total }
 }
 
-export async function latestBlock(): Promise<{ height: number; time: string }> {
-  const r = await get<{ block: { header: { height: string; time: string } } }>(
+export async function latestBlock(): Promise<{ height: number; time: string; chainId: string }> {
+  const r = await get<{ block: { header: { height: string; time: string; chain_id: string } } }>(
     '/cosmos/base/tendermint/v1beta1/blocks/latest',
   )
-  return { height: Number(r.block.header.height), time: r.block.header.time }
+  return { height: Number(r.block.header.height), time: r.block.header.time, chainId: r.block.header.chain_id }
 }
 
 export async function balance(address: string): Promise<bigint> {
@@ -123,6 +127,25 @@ export async function balance(address: string): Promise<bigint> {
 export async function codeChecksum(codeId: number): Promise<string> {
   const r = await get<{ code_info: { data_hash: string } }>(`/cosmwasm/wasm/v1/code/${codeId}`)
   return r.code_info.data_hash.toLowerCase()
+}
+
+/** Canonical JSON for comparing messages regardless of key order. */
+export function canon(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canon).join(',')}]`
+  if (v && typeof v === 'object') {
+    return `{${Object.keys(v)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${canon((v as Record<string, unknown>)[k])}`)
+      .join(',')}}`
+  }
+  return JSON.stringify(v)
+}
+
+/** Each wasm event emitted by `contract` in a transaction, kept separate, without the address key. */
+export function contractEvents(tx: TxResponse, contract: string): Record<string, string>[] {
+  return tx.events
+    .filter((e) => e.type === 'wasm' && e.attributes.some((a) => a.key === '_contract_address' && a.value === contract))
+    .map((e) => Object.fromEntries(e.attributes.filter((a) => a.key !== '_contract_address').map((a) => [a.key, a.value])))
 }
 
 /** Attributes of the contract's wasm event in a transaction, by key. */

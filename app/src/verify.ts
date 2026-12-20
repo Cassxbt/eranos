@@ -4,7 +4,7 @@
  * live state: any contradiction is a mismatch, any missing required evidence makes it incomplete,
  * and only complete matching evidence is verified.
  */
-import { attachedFunds, executeMsg, wasmAttributes, type TxResponse } from './chain'
+import { attachedFunds, canon, executeMsg, wasmAttributes, type TxResponse } from './chain'
 import { custodyOf, normalize, replay, type ReplayState, type ReplayTx, type Terms } from './replay'
 import type { AccountView, CircleView, Config, CustodyView, ProposalView } from './types'
 
@@ -83,18 +83,6 @@ export interface Result {
 }
 
 const EXECUTE = '/cosmwasm.wasm.v1.MsgExecuteContract'
-
-/** Canonical JSON for comparing messages regardless of key order. */
-function canon(v: unknown): string {
-  if (Array.isArray(v)) return `[${v.map(canon).join(',')}]`
-  if (v && typeof v === 'object') {
-    return `{${Object.keys(v)
-      .sort()
-      .map((k) => `${JSON.stringify(k)}:${canon((v as Record<string, unknown>)[k])}`)
-      .join(',')}}`
-  }
-  return JSON.stringify(v)
-}
 
 async function sha256Hex(text: string): Promise<string> {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))

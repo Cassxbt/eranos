@@ -1,0 +1,76 @@
+/**
+ * Judging an included transaction against the intent it was meant to carry out, on real receipts from
+ * the recorded run. Code zero alone is never enough: the hash, the exact request and the contract's
+ * recorded effect must all match.
+ */
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import type { TxResponse } from '../src/chain'
+import { reconcile } from '../src/intent'
+import type { Inputs } from '../src/verify'
+
+const fixture: Inputs = JSON.parse(readFileSync(new URL('./fixture.json', import.meta.url), 'utf8'))
+const step = (label: RegExp) => fixture.recorded.find((s) => label.test(s.label))!
+const receipt = (hash: string) => structuredClone((fixture.receipts[hash] as { value: TxResponse }).value)
+const intentOf = (s: ReturnType<typeof step>) => ({
+  contract: fixture.pinned.contract,
+  kind: Object.keys(s.msg)[0] as 'cure',
+  msg: s.msg,
+  funds: BigInt(s.funds),
+  denom: 'umec',
+  payer: s.signer,
+})
+
+describe('reconcile', () => {
+  const cure = step(/Ada repays 1 of the 2/)
+  const withdraw = step(/Ben withdraws his 8/)
+  const withheld = step(/withholds Ada's 4/)
+
+  it('reconciles the recorded cure and withdrawal exactly', () => {
+    expect(reconcile(intentOf(cure), cure.txhash, receipt(cure.txhash))).toEqual({ state: 'reconciled', note: 'paid 100000 umec; 100000 umec still owed' })
+    expect(reconcile(intentOf(withdraw), withdraw.txhash, receipt(withdraw.txhash)).state).toBe('reconciled')
+  })
+
+  it('describes a successful settlement that released zero as withheld, not as a payout', () => {
+    const r = reconcile(intentOf(withheld), withheld.txhash, receipt(withheld.txhash))
+    expect(r.state).toBe('reconciled')
+    expect(r.note).toMatch(/advance was withheld \(recipient ME ID \d+ has an overdue repayment\)/)
+  })
+
+  it('W21: a receipt for another hash never reconciles', () => {
+    expect(reconcile(intentOf(cure), cure.txhash, receipt(withdraw.txhash)).state).toBe('unreconciled')
+  })
+
+  it('W20: code zero with the required effect missing stays unreconciled', () => {
+    const tx = receipt(cure.txhash)
+    tx.events = tx.events.filter((e) => e.type !== 'wasm')
+    expect(reconcile(intentOf(cure), cure.txhash, tx)).toMatchObject({ state: 'unreconciled', note: 'expected one Eranos event, found 0' })
+  })
+
+  it('an effect from another contract is not merged in', () => {
+    const tx = receipt(cure.txhash)
+    for (const e of tx.events) for (const a of e.attributes) if (a.key === '_contract_address') a.value = 'me1other'
+    expect(reconcile(intentOf(cure), cure.txhash, tx).state).toBe('unreconciled')
+  })
+
+  it('a different attached amount, sender or extra message is not the reviewed transaction', () => {
+    expect(reconcile({ ...intentOf(cure), funds: 200_000n }, cure.txhash, receipt(cure.txhash)).state).toBe('unreconciled')
+    expect(reconcile({ ...intentOf(cure), payer: withdraw.signer }, cure.txhash, receipt(cure.txhash)).state).toBe('unreconciled')
+    const tx = receipt(cure.txhash)
+    tx.tx.body.messages.push(structuredClone(tx.tx.body.messages[0]))
+    expect(reconcile(intentOf(cure), cure.txhash, tx).state).toBe('unreconciled')
+  })
+
+  it('an included refusal is a failure with its reason, not a success', () => {
+    const stale = step(/outdated balance/)
+    const r = reconcile(intentOf(stale), stale.txhash, receipt(stale.txhash))
+    expect(r.state).toBe('failed')
+    expect(r.note).toMatch(/expected 200000, actual 100000/)
+  })
+
+  it('a withdrawal without a matching transfer to the payer stays unreconciled', () => {
+    const tx = receipt(withdraw.txhash)
+    tx.events = tx.events.filter((e) => e.type !== 'transfer')
+    expect(reconcile(intentOf(withdraw), withdraw.txhash, tx).state).toBe('unreconciled')
+  })
+})
