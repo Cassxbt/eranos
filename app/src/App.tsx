@@ -81,7 +81,7 @@ export default function App() {
           Eranos
         </a>
         <span className="mini hide-md">
-          Recorded on ME Hub testnet / {DECISION.date} · {REHEARSAL ? 'local signing build · rehearsal instance' : SIGNING ? 'local signing build' : 'read-only'}
+          {REHEARSAL ? 'Rehearsal instance on ME Hub testnet · local signing build' : `Recorded on ME Hub testnet / ${DECISION.date} · ${SIGNING ? 'local signing build' : 'read-only'}`}
         </span>
         <nav aria-label="Main">
           {NAV.map(([path, label]) => (
