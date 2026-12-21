@@ -13,7 +13,8 @@ export interface Chain {
   total: number
   terms: Map<number, Terms>
   dids: Map<string, string>
-  refused: { step: RecordedStep; tx: TxResponse }[]
+  /** Recorded refusals with the node's receipt, or without one when it could not be read. */
+  refused: { step: RecordedStep; tx?: TxResponse }[]
 }
 
 const NAMES = new Map(demo.map((m) => [m.did, m.name]))
@@ -43,7 +44,7 @@ export async function loadChain(): Promise<Chain> {
         .filter((e) => e.expect === 'refused')
         .map(async (step) => ({ step, tx: await txByHash(step.txhash).catch(() => undefined) })),
     )
-  ).filter((r): r is { step: RecordedStep; tx: TxResponse } => !!r.tx && r.tx.code !== 0)
+  )
   return { txs, fetched: history.txs.length, total: history.total, terms, dids, refused }
 }
 
@@ -133,7 +134,7 @@ export function buildStory(chain: Chain): Step[] {
   const didOf = (a: string) => chain.dids.get(a)
   const items = [
     ...chain.txs.filter((t) => t.height <= STORY_END).map((t) => ({ kind: 'ok' as const, height: t.height, t })),
-    ...chain.refused.map((r) => ({ kind: 'refused' as const, height: Number(r.tx.height), r })),
+    ...chain.refused.map((r) => ({ kind: 'refused' as const, height: r.tx ? Number(r.tx.height) : r.step.height, r })),
   ].sort((a, b) => a.height - b.height)
 
   const steps: Step[] = []
@@ -144,13 +145,20 @@ export function buildStory(chain: Chain): Step[] {
     if (item.kind === 'refused') {
       const { step, tx } = item.r
       const { state } = replay(applied, chain.terms, didOf)
+      const recorded = step.reason ? refusalDetail(step.reason) : step.label
       steps.push({
-        hash: tx.txhash,
+        hash: step.txhash,
         height: item.height,
-        time: Math.floor(Date.parse(tx.timestamp) / 1000),
+        time: Math.floor(Date.parse(tx?.timestamp ?? step.time) / 1000),
         chapter: (chapter = Math.max(chapter, refusalChapter(step))),
         title: step.label,
-        detail: step.reason && tx.raw_log.includes(step.reason) ? refusalDetail(step.reason) : `Refused on chain, but not for the recorded reason. The node reports: ${tx.raw_log.slice(0, 200)}`,
+        detail: !tx
+          ? `${recorded} The public node did not return this receipt just now, so this is the recorded copy.`
+          : tx.code === 0
+            ? 'Recorded as refused, but the public node reports this transaction as included.'
+            : step.reason && tx.raw_log.includes(step.reason)
+              ? recorded
+              : `Refused on chain, but not for the recorded reason. The node reports: ${tx.raw_log.slice(0, 200)}`,
         outcome: 'refused',
         circle: [...state.circles.keys()][0],
         state,

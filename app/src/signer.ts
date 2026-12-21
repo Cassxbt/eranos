@@ -43,7 +43,9 @@ export function exactInteger(v: unknown): bigint | undefined {
 }
 
 async function account(address: string): Promise<{ accountNumber: bigint; sequence: bigint }> {
-  const r = await fetch(`${NETWORK.lcd}/cosmos/auth/v1beta1/accounts/${address}`)
+  const r = await fetch(`${NETWORK.lcd}/cosmos/auth/v1beta1/accounts/${address}`, { signal: AbortSignal.timeout(15_000) }).catch(() => {
+    throw new Stopped('The node did not return this account in time. Nothing was signed.')
+  })
   if (!r.ok) throw new Stopped('This wallet has no account on ME Hub testnet yet. Nothing was signed.')
   const { account } = await r.json()
   const base = account?.base_account ?? account
@@ -154,7 +156,7 @@ async function signAndSend(intent: Intent, current: () => boolean): Promise<stri
   if (!current()) throw new Discarded('The view changed before sending. The signature was discarded and nothing was sent.')
   if (pendingFor(intent.obligation)) throw new Discarded('Another transaction for this was recorded while you were approving. The signature was discarded and nothing was sent.')
   try {
-    addPending(intent, hash)
+    addPending(intent, hash, acct.sequence)
   } catch (e) {
     if (e instanceof StorageUnavailable) throw new Discarded(`${e.message} Without it a lost answer could not be traced, so the signature was discarded and nothing was sent.`)
     throw e
@@ -163,6 +165,7 @@ async function signAndSend(intent: Intent, current: () => boolean): Promise<stri
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ tx_bytes: toBase64(txBytes), mode: 'BROADCAST_MODE_SYNC' }),
+    signal: AbortSignal.timeout(30_000),
   })
 
   let response: { tx_response?: { txhash?: string; code?: number; raw_log?: string } }

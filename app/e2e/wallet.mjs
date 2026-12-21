@@ -21,7 +21,7 @@ function scripted() {
       if (ctl.post === 'reject') return { json: { tx_response: { txhash: d.hash, code: 13, raw_log: 'insufficient fee' } } }
       return { json: { tx_response: { txhash: d.hash, code: 0, raw_log: '' } } }
     }
-    if (url.includes('/cosmos/auth/v1beta1/accounts/')) return { delay: ctl.delays.account, json: { account: { '@type': '/cosmos.auth.v1beta1.BaseAccount', account_number: '42', sequence: '7' } } }
+    if (url.includes('/cosmos/auth/v1beta1/accounts/')) return { delay: ctl.delays.account, json: { account: { '@type': '/cosmos.auth.v1beta1.BaseAccount', account_number: '42', sequence: ctl.sequence ?? '7' } } }
     if (url.includes('/cosmos/bank/v1beta1/balances/') && !url.includes(CONTRACT)) return { json: { balance: { denom: ctl.balanceDenom ?? 'umec', amount: ctl.balance } } }
     const byHash = /\/cosmos\/tx\/v1beta1\/txs\/([0-9A-F]{64})$/.exec(url)
     const mine = byHash && ctl.sent.find((d) => d.hash === byHash[1])
@@ -583,6 +583,19 @@ for (const [id, mode, note] of [
     await s.context.close()
   })
 }
+
+await t.case('L16', 'a possibly-sent transaction resolves as not included once the wallet has used its sequence number, and can be cleared', async () => {
+  const s = await asAda((ctl) => ((ctl.post = 'abort'), (ctl.receipt = 'pending')))
+  const c = await review(s)
+  await c.getByRole('button', { name: 'Sign with Keplr' }).click()
+  await outcome(c).filter({ hasText: /may have been sent/ }).waitFor()
+  s.ctl.sequence = '8'
+  const panel = s.page.locator('.pending')
+  await panel.getByText(/Not included: the wallet has since used this transaction's sequence number/).waitFor({ timeout: 20000 })
+  await panel.getByRole('button', { name: 'Clear' }).click()
+  await s.page.waitForFunction(() => JSON.parse(localStorage.getItem('eranos.pending.v1') ?? '[]').length === 0)
+  await s.context.close()
+})
 
 t.done()
 await browser.close()

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Choose } from './Choose'
 import { Decision } from './Decision'
+import { onRecheck } from './chain'
 import { buildStory, loadChain, type Chain } from './history'
 import { IdentityMove } from './IdentityMove'
 import { DECISION, RUN } from './recording'
@@ -20,6 +21,8 @@ const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ b
 export function Overview({ focus }: { focus?: 'limit' }) {
   const [chain, setChain] = useState<Chain | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [round, setRound] = useState(0)
+  useEffect(() => onRecheck(() => setRound((r) => r + 1)), [])
   useEffect(() => {
     let live = true
     loadChain().then(
@@ -29,7 +32,7 @@ export function Overview({ focus }: { focus?: 'limit' }) {
     return () => {
       live = false
     }
-  }, [])
+  }, [round])
   useEffect(() => {
     if (focus === 'limit') scrollTo('choose')
   }, [focus])

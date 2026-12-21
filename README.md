@@ -28,7 +28,7 @@ Ada borrowed 6 in Circle 1, then had 4 reserved in Circle 3. Her repayment in Ci
 | Live read | `/#/proof` re-derives the recorded run and checks the current state against a public node, in your browser. |
 | Simulation | Dara's limit choice. It runs the settlement replay that verifies the chain and matches all 192 runs of `tests/choice.rs`. |
 | Local contract test | ME ID moved to a new wallet, KYC level below 2, a downgraded or inactive ID, an identity outage at draw time, against a stand-in for ME Hub's DID module. |
-| Local build only | Keplr signing. The public build has signing compiled out; the local signing build passes 47 browser cases against a scripted wallet. A run with a real Keplr wallet is pending. |
+| Local build only | Keplr signing. The public build has signing compiled out; the local signing build passes 48 browser cases against a scripted wallet. A run with a real Keplr wallet is pending. |
 | Pending | Forming a circle from the app (propose, approve, lock). The recorded circles were formed by the run scripts. |
 | Not shipped | ME Pass in-app signing (needs ME Open Platform mini-app onboarding). Gas sponsorship. |
 
@@ -114,7 +114,7 @@ These assume timely deposits, active ME IDs and no exits, and exclude fees. They
 ## Verify
 
 ```sh
-make verify      # contract tests, app lint/types/tests, both production builds, 131 browser cases, Wasm byte check
+make verify      # contract tests, app lint/types/tests, both production builds, 132 browser cases, Wasm byte check
 make live        # opt-in: the real verifier against the live public node
 ```
 
@@ -149,7 +149,7 @@ Any contradiction is a mismatch; missing, malformed or unsupported evidence is i
 
 After every call, accepted or rejected, the harness checks that the books equal the native balance, each ME ID's ledger equals its undrawn reservations plus unpaid principal, no saver holds claims above deposits × limit, a rejected call changes nothing, and no event attribute is empty.
 
-The app (`app/`) has 104 unit tests (exact amount parsing, receipt reconciliation, the 192 simulator vectors, 71 evidence faults through the real loader, and later histories such as a wallet move before approval and two transactions in one block) and 131 browser cases on the production builds: 13 for the public build (no wallet path on any route, first click, offline use and recovery, replay timing, reduced motion, keyboard, layout from 320 px and at 2x zoom), the 71 evidence faults rendered, and 47 wallet and member cases on the signing build, including account changes and page changes while the transaction is being finalised, a second tab, refused storage and receipts that show the wrong effect. The node is answered from `app/test/chain.json`, 62 public responses captured at block 5,951,497; nothing leaves the machine.
+The app (`app/`) has 107 unit tests (exact amount parsing, receipt reconciliation, the 192 simulator vectors, 71 evidence faults through the real loader, and later histories such as a wallet move before approval and two transactions in one block) and 132 browser cases on the production builds: 13 for the public build (no wallet path on any route, first click, offline use and recovery, replay timing, reduced motion, keyboard, layout from 320 px and at 2x zoom), the 71 evidence faults rendered, and 48 wallet and member cases on the signing build, including account changes and page changes while the transaction is being finalised, a second tab, refused storage and receipts that show the wrong effect. The node is answered from `app/test/chain.json`, 62 public responses captured at block 5,951,497; nothing leaves the machine.
 
 ## Reproduce the contract build
 

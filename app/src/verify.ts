@@ -441,8 +441,11 @@ function membership(proposed: string[], stored: string[], txs: ReplayTx[], id: n
   }
   const moved: number[] = []
   for (let i = 0; i < stored.length; i++) {
+    // The contract stores the approving wallet, so an approved seat must hold its last approver's address.
+    const approver = approvers.get(i)
+    if (approver !== undefined && approver !== stored[i]) return { ok: false, note: `seat ${i + 1} was approved by ${approver}, but the proposal stores ${stored[i]}` }
     if (proposed[i] === stored[i]) continue
-    const rebound = approvers.get(i) === stored[i] && !stored.includes(proposed[i]) && !proposed.includes(stored[i])
+    const rebound = approver === stored[i] && !stored.includes(proposed[i]) && !proposed.includes(stored[i])
     if (!rebound) return { ok: false, note: 'the proposed members, in order, differ from the stored proposal' }
     moved.push(i)
   }

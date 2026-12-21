@@ -11,7 +11,9 @@ export interface PendingRecord {
   key: string
   obligation: string
   /** "unconfirmed" until the node acknowledges the broadcast: a lost answer leaves it here, possibly sent. */
-  delivery: 'unconfirmed' | 'accepted' 
+  delivery: 'unconfirmed' | 'accepted'
+  /** The signer's account sequence the transaction used: once the account has moved past it without this hash, it can never be included. */
+  sequence?: string
   chainId: string
   contract: string
   payer: string
@@ -29,15 +31,20 @@ const STORE = 'eranos.pending.v1'
 export class StorageUnavailable extends Error {}
 
 const wellFormed = (r: Partial<PendingRecord>): r is PendingRecord =>
-  typeof r?.hash === 'string' && /^[0-9A-F]{64}$/.test(r.hash) && typeof r.payer === 'string' && typeof r.chainId === 'string' && typeof r.contract === 'string' && !!r.msg && typeof r.msg === 'object' && typeof r.funds === 'string'
+  typeof r?.hash === 'string' && /^[0-9A-F]{64}$/.test(r.hash) && typeof r.payer === 'string' && typeof r.chainId === 'string' && typeof r.contract === 'string' && !!r.msg && typeof r.msg === 'object' && Object.keys(r.msg).length === 1 && typeof r.funds === 'string'
 
 /** Every readable record. A malformed entry is kept out of the list (it can never authorize anything) but not deleted. */
 export function readPending(): PendingRecord[] {
   try {
     const v = JSON.parse(localStorage.getItem(STORE) ?? '[]')
-    return Array.isArray(v)
-      ? v.filter(wellFormed).map((r) => ({ ...r, delivery: r.delivery ?? 'unconfirmed', obligation: r.obligation ?? obligation(r.chainId, r.contract, r.payer, r.msg) }))
-      : []
+    if (!Array.isArray(v)) return []
+    return v.filter(wellFormed).flatMap((r) => {
+      try {
+        return [{ ...r, delivery: r.delivery ?? 'unconfirmed', obligation: r.obligation ?? obligation(r.chainId, r.contract, r.payer, r.msg) }]
+      } catch {
+        return []
+      }
+    })
   } catch {
     return []
   }
@@ -65,12 +72,13 @@ export function markAccepted(hash: string) {
   }
 }
 
-export function addPending(intent: Intent, hash: string) {
+export function addPending(intent: Intent, hash: string, sequence: bigint) {
   const record: PendingRecord = {
     hash,
     key: intent.key,
     obligation: intent.obligation,
     delivery: 'unconfirmed',
+    sequence: sequence.toString(),
     chainId: intent.chainId,
     contract: intent.contract,
     payer: intent.payer,

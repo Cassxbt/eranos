@@ -473,6 +473,14 @@ export function MemberPage() {
             : 'Read-only build: viewing grants no signing authority and no wallet is ever contacted.'}
           {view && ` Read at block ${view.height.toLocaleString()}, chain time ${when(view.now)}.`}
         </p>
+        {SIGNING && wallet && (
+          <p className="small wallet-address">
+            <span className="micro">Connected wallet</span> <span className="mono wrap">{wallet}</span>{' '}
+            <button className="ghost" onClick={() => navigator.clipboard.writeText(wallet)}>
+              Copy
+            </button>
+          </p>
+        )}
       </section>
 
       {SIGNING && wallet && <PendingPanel payer={wallet} onSettled={refresh} />}

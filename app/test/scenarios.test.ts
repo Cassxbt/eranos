@@ -48,10 +48,20 @@ describe('an ME ID that moved to a new wallet before approving', () => {
     expect(result.checks.find((c) => c.label === 'proposal 1 terms digest')!.detail).toMatch(/seat 4 approved from a new wallet for the same ME ID/)
   })
 
+  it('is a mismatch when a seat was approved by a wallet the proposal does not store, even with the proposed wallet unchanged', async () => {
+    const i = structuredClone(baseline)
+    const approval = history(i).txs.find((t) => exec(t).msg.approve?.proposal === 1 && wasm(t).some((a) => a.key === 'seat' && a.value === '3'))!
+    exec(approval).sender = NEW_WALLET
+    const result = await verify(i)
+    expect(result.verdict).toBe('mismatch')
+    expect(result.reasons.map((r) => r.detail).join(' ')).toMatch(/seat 4 was approved by me1q+, but the proposal stores/)
+  })
+
   it('is a mismatch when the new wallet never approved', async () => {
     const result = await verify(rebound(false))
     expect(result.verdict).toBe('mismatch')
-    expect(result.reasons[0].detail).toMatch(/the proposed members, in order, differ/)
+    // The contract stores the approving wallet, so the old wallet's approval cannot coexist with the new address.
+    expect(result.reasons[0].detail).toMatch(/seat 4 was approved by \S+, but the proposal stores me1q+/)
   })
 })
 

@@ -113,7 +113,8 @@ const int = (v: string | undefined): bigint | undefined => (v !== undefined && /
 function effectProblem(kind: string, body: Record<string, unknown>, a: Record<string, string>, funds: bigint, payer: string, tx: TxResponse): string | undefined {
   const same = (key: string, want: unknown) => a[key] === String(want)
   if ('circle' in body && !same('circle', body.circle)) return 'for another circle'
-  if ('proposal' in body && !same('proposal', body.proposal)) return 'for another proposal'
+  // A lock's event names the circle it created (the same number) rather than the proposal.
+  if ('proposal' in body && kind !== 'lock' && !same('proposal', body.proposal)) return 'for another proposal'
   switch (kind) {
     case 'deposit':
       if (!same('round', body.round)) return 'for another turn'

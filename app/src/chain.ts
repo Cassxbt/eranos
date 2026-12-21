@@ -61,9 +61,9 @@ export async function allProposals(known = 0): Promise<{ views: ProposalView[]; 
   // Past the known IDs, three provider failures in a row end the scan without a confirmed end.
   let failures = 0
   for (let id = first + 1; ; id++) {
-    if (id > PROPOSAL_LIMIT) throw new Malformed(`more than ${PROPOSAL_LIMIT} proposals, more than this page checks`)
     const [r] = await Promise.allSettled([proposalById(id)])
     if (r.status === 'rejected' && isMissing(r.reason, 'Proposal')) return { views, gaps }
+    if (id > PROPOSAL_LIMIT) throw new Malformed(`more than ${PROPOSAL_LIMIT} proposals, more than this page checks`)
     take(id, r)
     failures = r.status === 'rejected' ? failures + 1 : 0
     if (failures === 3) return { views, gaps, unfinished: id - 2 }
@@ -137,7 +137,9 @@ function wellFormed(t: TxResponse | undefined): t is TxResponse {
     Array.isArray(t.events) &&
     t.events.every((e) => typeof e?.type === 'string' && Array.isArray(e.attributes)) &&
     Array.isArray(t.tx?.body?.messages) &&
-    Array.isArray(t.tx?.auth_info?.fee?.amount)
+    t.tx.body.messages.every((m) => !!m && typeof m === 'object') &&
+    Array.isArray(t.tx?.auth_info?.fee?.amount) &&
+    t.tx.auth_info.fee.amount.every((c) => typeof c?.denom === 'string' && typeof c?.amount === 'string')
   )
 }
 

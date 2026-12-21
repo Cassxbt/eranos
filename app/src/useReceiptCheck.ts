@@ -14,7 +14,10 @@ export function useReceiptCheck(step: RecordedStep | null): Check {
   useEffect(() => {
     if (!step) return
     let live = true
-    checkReceipt(step).then((check) => live && setResult({ step, round, check }))
+    checkReceipt(step).then(
+      (check) => live && setResult({ step, round, check }),
+      (e) => live && setResult({ step, round, check: { state: 'unavailable', detail: String((e as Error)?.message ?? e) } }),
+    )
     return () => {
       live = false
     }

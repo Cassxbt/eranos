@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { explorerTx, nodeTx, units } from './chain'
 import { NAMES, secondsOf, utc, type Check } from './recording'
+import { checkAgain } from './useReceiptCheck'
 import type { RecordedStep } from './verify'
 
 const EFFECT: Record<string, string> = {
@@ -36,7 +37,14 @@ export function ReceiptCard({ step, check, id }: { step: RecordedStep; check: Ch
           {check.state === 'checking' && 'Checking this receipt against the public ME Hub node…'}
           {check.state === 'matches' && `The public node's receipt matches this recording, block ${check.height.toLocaleString()}.`}
           {check.state === 'differs' && `The public node's receipt differs from this recording: ${check.detail}`}
-          {check.state === 'unavailable' && `Showing the recorded copy. The public node could not be reached just now (${check.detail}).`}
+          {check.state === 'unavailable' && (
+            <>
+              Showing the recorded copy. The public node could not be reached just now ({check.detail}).{' '}
+              <button className="inline-link" onClick={checkAgain}>
+                Check again
+              </button>
+            </>
+          )}
         </p>
       </header>
       <dl>

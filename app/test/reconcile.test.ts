@@ -4,7 +4,7 @@
  * recorded effect must all match.
  */
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { NETWORK, type TxResponse } from '../src/chain'
 import { reconcile } from '../src/intent'
 import { PINNED, RECORDED } from '../src/proof-load'
@@ -120,5 +120,29 @@ describe('exact account numbers', () => {
     expect(exactInteger('-1')).toBeUndefined()
     expect(exactInteger('1e3')).toBeUndefined()
     expect(exactInteger(undefined)).toBeUndefined()
+  })
+})
+
+describe('every recorded success reconciles against its own receipt', () => {
+  it('all included steps, locks included, are confirmed as their recorded effect', () => {
+    const results = RECORDED.filter((s) => s.expect === 'ok').map((s) => [s.label, reconcile({ ...intentOf(s), kind: Object.keys(s.msg)[0] as 'cure' }, s.txhash, receipt(s.txhash))] as const)
+    expect(results.filter(([, r]) => r.state !== 'reconciled')).toEqual([])
+    expect(results.length).toBe(40)
+  })
+})
+
+describe('pending records', () => {
+  it('one malformed entry is skipped without hiding the others from the double-send guard', async () => {
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) })
+    vi.stubGlobal('window', { dispatchEvent: () => true })
+    const { readPending, pendingFor } = await import('../src/pending')
+    const { obligation } = await import('../src/intent')
+    const good = { hash: 'A'.repeat(64), key: 'k', chainId: 'mechain_400-1', contract: PINNED.contract, payer: 'me1payer', kind: 'cure', title: 't', msg: { cure: { circle: 1, debtor: 0, creditor: 1, expected_outstanding: '100000' } }, funds: '100000', denom: 'umec', at: 0 }
+    const bad = { ...good, hash: 'B'.repeat(64), msg: {} }
+    store.set('eranos.pending.v1', JSON.stringify([bad, good]))
+    expect(readPending().map((r) => r.hash)).toEqual([good.hash])
+    expect(pendingFor(obligation('mechain_400-1', PINNED.contract, 'me1other', { cure: { circle: 1, debtor: 0, creditor: 1, expected_outstanding: '50000' } }))).toBe(true)
+    vi.unstubAllGlobals()
   })
 })
