@@ -168,21 +168,20 @@ await t.case('R40', "Ben's seat opens at the recorded 2 and shows what he may bo
   await context.close()
 })
 
-await t.case('R41', 'For judges: every stop is a link, the Keplr receipts are listed, and no stale status remains', async () => {
+await t.case('R41', 'For judges: six of eight stops link out (two sit below), the Keplr receipts are listed, no stale status remains, and #/wallet and #/receipts open their sections', async () => {
   const { page, context } = await open(browser)
   await page.goto(`${ORIGIN}/#/judges`)
   await page.getByText('Eight stops.').waitFor({ timeout: 10000 })
   const hrefs = await page.locator('ol.path a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
   for (const want of ['#/', '#/limit', '#/limit?seat=dara', '#/form', '#/wallet', '#/receipts', '#/proof']) expect(hrefs.includes(want), `missing ${want}`)
   const text = await page.locator('main').innerText()
-  expect(!/pending|not shipped yet|90 seconds/i.test(text.replace(/Not shipped/g, '')), 'stale status text')
+  expect(!/pending|not shipped yet|90 seconds/i.test(text), 'stale status text')
   const keplr = await page.locator('#keplr a[href*="/cosmos/tx/v1beta1/txs/"]').count()
   expect(keplr === 5, `Keplr receipts: ${keplr}`)
-  await page.goto(`${ORIGIN}/#/wallet`)
-  await page.waitForFunction(() => {
-    const r = document.getElementById('wallet-move')?.getBoundingClientRect()
-    return r && r.top < window.innerHeight && r.bottom > 0
-  }, null, { timeout: 10000 })
+  for (const [route, id] of [['#/wallet', 'wallet-move'], ['#/receipts', 'receipts']]) {
+    await page.goto(`${ORIGIN}/${route}`)
+    await page.waitForFunction((target) => Math.abs(document.getElementById(target)?.getBoundingClientRect().top ?? 9999) < 200, id, { timeout: 10000 })
+  }
   await context.close()
 })
 
