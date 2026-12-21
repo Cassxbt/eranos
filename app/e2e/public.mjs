@@ -12,7 +12,7 @@ const withheld = EVIDENCE.find((s) => /overdue/.test(s.wasm.draw_refused ?? ''))
 await t.case('R13', 'no wallet method, prompt or transaction POST on any route, even with an extension and deep links', async () => {
   const { page, seen, context } = await open(browser, { keplr: true })
   await page.addInitScript(() => localStorage.setItem('eranos.pending.v1', '[{"hash":"AA","payer":"x","msg":{}}]'))
-  for (const route of ['#/', '#/limit', '#/app', '#/proof', '#/judges', '#/app?sign=1&wallet=keplr']) {
+  for (const route of ['#/', '#/limit', '#/app', '#/form', '#/proof', '#/judges', '#/app?sign=1&wallet=keplr']) {
     await page.goto(`${ORIGIN}/?signing=on${route}`)
     await page.waitForTimeout(400)
   }
@@ -163,7 +163,7 @@ await t.case('R37', 'arrow keys move the member selection and the limit; the mem
 await t.case('R36', 'no horizontal overflow on every route at 320, 390, 768, 1280 and 1440 px', async () => {
   for (const width of [320, 390, 768, 1280, 1440]) {
     const { page, context } = await open(browser, { viewport: { width, height: 800 } })
-    for (const route of ['#/', '#/app', '#/proof', '#/judges']) {
+    for (const route of ['#/', '#/app', '#/form', '#/proof', '#/judges']) {
       await page.goto(`${ORIGIN}/${route}`)
       await page.waitForTimeout(1500)
       const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
@@ -175,7 +175,7 @@ await t.case('R36', 'no horizontal overflow on every route at 320, 390, 768, 128
 
 await t.case('R36b', 'no horizontal overflow at 2x CSS zoom on a 1,350 px viewport, every route', async () => {
   const { page, context } = await open(browser, { viewport: { width: 1350, height: 900 } })
-  for (const route of ['#/', '#/app', '#/proof', '#/judges']) {
+  for (const route of ['#/', '#/app', '#/form', '#/proof', '#/judges']) {
     await page.goto(`${ORIGIN}/${route}`)
     await page.evaluate(() => (document.documentElement.style.zoom = '2'))
     await page.waitForTimeout(1500)

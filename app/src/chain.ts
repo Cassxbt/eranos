@@ -334,3 +334,10 @@ export function explorerTx(h: string): string {
 export function nodeTx(h: string): string {
   return `${NETWORK.lcd}/cosmos/tx/v1beta1/txs/${h}`
 }
+
+/** Only a confirmed missing-DID answer means "no ME ID". Anything else is the provider, and says so. */
+export function lookupError(e: unknown): string {
+  if (e instanceof ChainUnavailable) return `${e.message}. Nothing is shown, and this says nothing about the wallet.`
+  if (/codespace: did, code: 111/.test(String((e as Error)?.message))) return 'This wallet has no ME ID on ME Hub testnet. Claim one from the ME faucet, then look it up again.'
+  return 'The node could not answer this lookup just now. That is a provider error, not a missing ME ID.'
+}

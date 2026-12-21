@@ -208,11 +208,13 @@ export function judgeReceipt(step: RecordedStep, receipt: Read<TxResponse> | und
   return { status: 'pass', detail: step.expect === 'refused' ? `refused with code ${tx.code}: ${step.reason}` : 'included with the recorded effects' }
 }
 
-function advancesOf(limits: bigint[]): bigint[] {
+/** What each seat can receive early: the sum of min(its limit, each later seat's limit). Mirrors `advances` in contract.rs. */
+export function advancesOf(limits: bigint[]): bigint[] {
   return limits.map((qi, i) => limits.slice(i + 1).reduce((s, qj) => s + (qi < qj ? qi : qj), 0n))
 }
 
-function fundingRiskOf(limits: bigint[]): bigint[] {
+/** What each seat can have advanced to earlier seats. Mirrors `funding_risk` in contract.rs. */
+export function fundingRiskOf(limits: bigint[]): bigint[] {
   return limits.map((qj, j) => limits.slice(0, j).reduce((s, qi) => s + (qi < qj ? qi : qj), 0n))
 }
 

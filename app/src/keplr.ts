@@ -49,6 +49,9 @@ declare global {
  */
 export const SIGNING = __SIGNING__
 
+/** A signing build pinned at compile time to the rehearsal instance of the same code. */
+export const REHEARSAL = __REHEARSAL__
+
 const currency = { coinDenom: 'MEC', coinMinimalDenom: NETWORK.denom, coinDecimals: NETWORK.decimals }
 
 export function hasKeplr(): boolean {

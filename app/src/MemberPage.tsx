@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChainUnavailable, DEPLOYMENT, NETWORK, everyProposal, canon, contractEvents, contractHistory, latestBlock, nodeTx, shortHash, smart, units, type TxResponse } from './chain'
+import { DEPLOYMENT, NETWORK, lookupError, everyProposal, canon, contractEvents, contractHistory, latestBlock, nodeTx, shortHash, smart, units, type TxResponse } from './chain'
 import { nameOf } from './history'
 import { describe, freeze, obligation, type Intent } from './intent'
 import { SIGNING, activeAccount, connect, hasKeplr, onAccountChange } from './keplr'
@@ -56,13 +56,6 @@ async function load(address: string): Promise<Loaded> {
   }
 }
 
-/** Only a confirmed missing-DID answer means "no ME ID". Anything else is the provider, and says so. */
-function lookupError(e: unknown): string {
-  if (e instanceof ChainUnavailable) return `${e.message}. Nothing is shown, and this says nothing about the wallet.`
-  if (/codespace: did, code: 111/.test(String((e as Error)?.message))) return 'This wallet has no ME ID on ME Hub testnet. Claim one from the ME faucet, then look it up again.'
-  return 'The node could not answer this lookup just now. That is a provider error, not a missing ME ID.'
-}
-
 /** One plain account of the member's position in a circle, computed from contract state and the settlement events. */
 function summary(view: CircleView, p: Position, data: Loaded): string {
   const c = view.circle
@@ -114,7 +107,7 @@ function Stat({ label, value, note, tone }: { label: string; value: string; note
 
 type Note = { tone: 'info' | 'warn'; text: string; hash?: string }
 
-interface Card {
+export interface Card {
   did: string
   owner: string
   wallet: string | null
@@ -130,7 +123,7 @@ interface Card {
  * unmounts it and its unfinished work is dropped. Before the prompt the chain is re-read and this exact
  * action must still be on offer.
  */
-function SignatureCard({ action, did, owner, wallet, controller, inFlight, recheck, onDone, onNotice }: Card & { action: Action; inFlight: boolean; recheck: () => Promise<Action[]> }) {
+export function SignatureCard({ action, did, owner, wallet, controller, inFlight, recheck, onDone, onNotice }: Card & { action: Action; inFlight: boolean; recheck: () => Promise<Action[]> }) {
   const alive = useRef(true)
   useEffect(() => {
     alive.current = true
@@ -272,7 +265,7 @@ function SignatureCard({ action, did, owner, wallet, controller, inFlight, reche
           </footer>
         </>
       )}
-      {inFlight && <p className="warn small">A transaction for this is already in flight from this wallet. Check it above before sending again.</p>}
+      {inFlight && <p className="warn small">A transaction for this is already waiting for its receipt. Check it in the list above before sending again.</p>}
       {note && (
         <p className={note.tone === 'warn' ? 'warn small' : 'dim small'} role="status">
           {note.text}{' '}

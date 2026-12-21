@@ -2532,6 +2532,10 @@ main:focus {
   .site-head nav a {
     font-size: 13px;
   }
+  /* On a phone the limit section is the next thing below the decision, so its nav link is redundant. */
+  .site-head nav .nav-limit {
+    display: none;
+  }
   .decision {
     padding-top: 22px;
     gap: 10px;
@@ -2722,4 +2726,92 @@ main:focus {
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+/* Forming a circle */
+.formation .block {
+  margin-top: 56px;
+}
+.formation h2 {
+  font: 400 clamp(28px, 3.4vw, 40px) / 1.1 var(--serif);
+  margin: 6px 0 22px;
+}
+.formation h2 em {
+  color: var(--brass);
+}
+.draft-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.draft-grid label,
+.draft-terms label,
+.proposal-id {
+  display: grid;
+  gap: 8px;
+}
+.draft-terms {
+  display: grid;
+  gap: 16px;
+}
+.formation textarea,
+.formation input {
+  font: 14px var(--mono);
+  padding: 10px 12px;
+  background: var(--ink);
+  color: var(--ivory);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  min-width: 0;
+}
+.formation textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+.proposal-id input {
+  width: 160px;
+}
+.quote {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 22px 0 12px;
+  font-size: 14px;
+}
+.quote th {
+  text-align: left;
+  font: 500 11px var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ivory-3);
+  padding: 10px 10px 10px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+.quote td {
+  padding: 10px 10px 10px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.quote tr.me td {
+  color: var(--brass);
+}
+.quote .limit-input {
+  width: 72px;
+}
+.problems {
+  margin: 12px 0 0;
+  padding-left: 18px;
+}
+.proposal {
+  margin: 20px 0 8px;
+}
+@media (max-width: 760px) {
+  .draft-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .quote th:nth-child(3),
+  .quote td:nth-child(3) {
+    display: none;
+  }
 }

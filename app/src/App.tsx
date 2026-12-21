@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { DEPLOYMENT, NETWORK, latestBlock } from './chain'
 import { Judges } from './Judges'
-import { SIGNING } from './keplr'
+import { REHEARSAL, SIGNING } from './keplr'
+import { FormationPage } from './Formation'
 import { MemberPage } from './MemberPage'
 import { Overview } from './Overview'
 import { ProofPage } from './ProofPage'
@@ -60,6 +61,7 @@ function Wordmark() {
 
 const NAV: [string, string][] = [
   ['/limit', 'Try a limit'],
+  ['/form', 'Form a circle'],
   ['/app', 'Member app'],
   ['/proof', 'Proof'],
   ['/judges', 'For judges'],
@@ -67,7 +69,7 @@ const NAV: [string, string][] = [
 
 export default function App() {
   const route = useRoute()
-  const page = route.startsWith('/app') ? 'app' : route.startsWith('/proof') ? 'proof' : route.startsWith('/judges') ? 'judges' : 'overview'
+  const page = route.startsWith('/app') ? 'app' : route.startsWith('/form') ? 'form' : route.startsWith('/proof') ? 'proof' : route.startsWith('/judges') ? 'judges' : 'overview'
   return (
     <div className="shell">
       <a className="skip" href="#main" onClick={(e) => (e.preventDefault(), document.getElementById('main')?.focus())}>
@@ -79,11 +81,11 @@ export default function App() {
           Eranos
         </a>
         <span className="mini hide-md">
-          Recorded on ME Hub testnet / {DECISION.date} · {SIGNING ? 'local signing build' : 'read-only'}
+          Recorded on ME Hub testnet / {DECISION.date} · {REHEARSAL ? 'local signing build · rehearsal instance' : SIGNING ? 'local signing build' : 'read-only'}
         </span>
         <nav aria-label="Main">
           {NAV.map(([path, label]) => (
-            <a key={path} href={`#${path}`} aria-current={route.startsWith(path) ? 'page' : undefined}>
+            <a key={path} href={`#${path}`} className={path === '/limit' ? 'nav-limit' : undefined} aria-current={route.startsWith(path) ? 'page' : undefined}>
               {label}
             </a>
           ))}
@@ -92,6 +94,7 @@ export default function App() {
       <main id="main" tabIndex={-1}>
         {page === 'overview' && <Overview focus={route.startsWith('/limit') ? 'limit' : undefined} />}
         {page === 'app' && <MemberPage />}
+        {page === 'form' && <FormationPage />}
         {page === 'proof' && <ProofPage />}
         {page === 'judges' && <Judges />}
       </main>

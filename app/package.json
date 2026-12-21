@@ -8,6 +8,7 @@
     "dev:signing": "VITE_SIGNING=on vite",
     "build": "tsc -b && vite build",
     "build:signing": "tsc -b && VITE_SIGNING=on vite build --outDir dist-signing",
+    "dev:rehearsal": "VITE_SIGNING=on VITE_DEPLOYMENT=rehearsal vite --port 5319 --strictPort",
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
