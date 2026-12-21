@@ -16,7 +16,7 @@ const ROWS: [string, string, string][] = [
 
 export function IdentityMove() {
   return (
-    <section className="identity" aria-labelledby="identity-title">
+    <section className="identity" aria-labelledby="identity-title" id="wallet-move">
       <div className="identity-head">
         <p className="kicker">Local contract test · not part of the testnet run</p>
         <h2 id="identity-title">

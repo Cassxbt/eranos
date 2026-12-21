@@ -100,6 +100,8 @@ export function Choose() {
     setSeatKey(key)
     setQ(RECORDED_Q)
     setScenario('ada')
+    // On the Try a limit route the address names the seat, so a refresh or a shared link opens the same one.
+    if (window.location.hash.startsWith('#/limit')) window.history.replaceState(null, '', key === 'dara' ? '#/limit?seat=dara' : '#/limit')
   }
 
   return (
@@ -208,6 +210,13 @@ export function Choose() {
               Your early payout <output>0</output>
             </div>
           </div>
+        )}
+        {seatKey === 'dara' && (
+          <p className="small">
+            Why would Dara lend at all? In a group that runs circles again with the order rotated, her early turn comes in another circle. In a local contract test of
+            four separately approved circles where everyone repays, Ada, Ben, Chi and Dara each borrowed 12 in total and lent and recovered 12; Eli, at 0, did neither.
+            Each new circle needs every member's approval again.
+          </p>
         )}
         {seatKey === 'ben' && borrow > 0n && (
           <p className="small">

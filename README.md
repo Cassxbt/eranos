@@ -77,19 +77,21 @@ Gross network fees on the 43 executions were 668,014 umec of test MEC, 108,000 o
 
 ## A real member, from Keplr
 
+**A member signed this circle in Keplr:** four wallet approvals, 10 units deposited and 10 returned before fees, on a separate deployment of the same code. Every receipt below opens the public node's JSON. This instance is not part of the Proof page's verdict, which covers the main deployment.
+
 On 2026-12-21 (UTC) a member with a faucet-issued testnet ME ID (2612215408588, KYC level 2) took the middle seat of a three-member circle on a fresh instance of code 216 (`me10vz40dlcsch4caq0wtclvyfy89lwphn5gndasq77l5dldyer3czq6kcpf2`, no admin, instantiated at height 5,958,834). Seats Ben / member / Chi, limits 2 / 0 / 2 units, 10 units a turn, 300-second turns. The member signed four transactions in Keplr from the local signing build pinned to that instance; the test keys did the rest with `scripts/rehearsal.py`, which approves only a proposal on exactly the agreed terms.
 
 | Step | Signed by | Transaction | Block | Fee (umec) |
 |---|---|---|---|---|
-| Propose the circle | member, Keplr | `4BB233925828…` | 5,959,340 | 18,000 |
-| Approve its digest, checked in the browser | member, Keplr | `8BAE78534B33…` | 5,959,418 | 13,500 |
-| Lock (all three approved) | Ben | `98C818FADD46…` | 5,959,420 | |
-| Save 10 units, turn 1 | member, Keplr | `814F07E06BE6…` | 5,959,446 | 13,500 |
-| Settle turn 1: Ben draws 2 from Chi's savings | Chi | `76EA4B07DD1A…` | 5,959,484 | |
-| Settle turn 2: the member's 10 credited | Ben | `1DB1CD52DBC4…` | 5,959,548 | |
-| Ben repays Chi 2, turn 3 | Ben | `839AC8F371D3…` | 5,959,549 | |
-| Withdraw 10 units | member, Keplr | `CCC3E413D559…` | 5,959,566 | 12,000 |
-| Settle turn 3: Chi credited 20 (18 saved, 2 repaid) | Chi | `DDD30F133C1C…` | 5,959,612 | |
+| Propose the circle | member, Keplr | [`4BB233925828…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/4BB233925828273AF4E08F946DA8213EB01BCEBF5858C6A953986F5770DAB0F1) | 5,959,340 | 18,000 |
+| Approve its digest, checked in the browser | member, Keplr | [`8BAE78534B33…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/8BAE78534B33B9A383E06788AFE1050422A79491E921CA23A1A0167103C0C752) | 5,959,418 | 13,500 |
+| Lock (all three approved) | Ben | [`98C818FADD46…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/98C818FADD461D2B3D66AED5654CBFDF899E41CFAFFB430D205DF827D71544EF) | 5,959,420 | |
+| Save 10 units, turn 1 | member, Keplr | [`814F07E06BE6…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/814F07E06BE673811BFA41AC5A02F462BE7BA524DB97B401878FE2B7149CFED9) | 5,959,446 | 13,500 |
+| Settle turn 1: Ben draws 2 from Chi's savings | Chi | [`76EA4B07DD1A…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/76EA4B07DD1AB6CCF364ED4250BB53ABDE364EB8AF3B3A96629BBEA53986E1B8) | 5,959,484 | |
+| Settle turn 2: the member's 10 credited | Ben | [`1DB1CD52DBC4…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/1DB1CD52DBC42FC2DFFBC5C9D3A8D00E3835C010035D1945146976C9A775C8AA) | 5,959,548 | |
+| Ben repays Chi 2, turn 3 | Ben | [`839AC8F371D3…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/839AC8F371D30C4B40C12617C8B32A1DBF403B6E1D68C4D7B6FDA16DFB00B470) | 5,959,549 | |
+| Withdraw 10 units | member, Keplr | [`CCC3E413D559…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/CCC3E413D55987D995B201E2FF7342B7551CD257CF1EF6B2E6AC8137395171CD) | 5,959,566 | 12,000 |
+| Settle turn 3: Chi credited 20 (18 saved, 2 repaid) | Chi | [`DDD30F133C1C…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/DDD30F133C1CF540E710B0EF17CE057EB44ED48DFBF68FC55BFCCC000A2D8551) | 5,959,612 | |
 
 The member's four fees total 57,000 umec, the amounts quoted on each review card before signing (gas limit × 0.03 umec); the wallet went from 200,000,000 to 199,943,000 umec and the 10 units came back in full. After Ben and Chi withdrew, the instance's custody query reads 0 for savings, pending repayments, claims and bank balance. Each receipt's contract event matches the reviewed action. The member's receipts are in `artifacts/rehearsal-member.json`, the scripted ones in `artifacts/rehearsal-run-20261220-211437.jsonl`, and the instantiation in `artifacts/rehearsal-deployment.json`.
 
@@ -131,10 +133,12 @@ For members i before j, member j advances `x(i,j) = min(q_i, q_j)` to member i. 
 
 These assume timely deposits, active ME IDs and no exits, and exclude fees. They bound principal; they do not predict defaults. Eli, who chose zero, gets all 40 either way.
 
+Why would Dara lend at all? A group that runs circles again can rotate the order, so her early turn comes in another circle. In `four_separate_healthy_circles_can_share_early_turns`, four separately approved circles where everyone repays, Ada, Ben, Chi and Dara each borrow 12 in total and lend and recover 12; Eli, at 0, neither. Every new circle needs every member's approval; nothing rotates automatically.
+
 ## Verify
 
 ```sh
-make verify      # contract tests, app lint/types/tests, both production builds, 134 browser cases, Wasm byte check
+make verify      # contract tests, app lint/types/tests, both production builds, 135 browser cases, Wasm byte check
 make live        # opt-in: the real verifier against the live public node
 ```
 
@@ -164,7 +168,7 @@ Any contradiction is a mismatch; missing, malformed or unsupported evidence is i
 | `tests/independent_216.rs` | 7 | Independent review of code 216: relayed lock and revoke, a half-unit cure, an exited creditor's claim, temporary delinquency, instance isolation, storage growth |
 | `tests/release_review.rs` | 6 | KYC level 5, oversized contributions refused, unsafe instantiation refused, only a listed member may propose, exit frees the circle slot, 15 seats in four overlapping circles |
 | `tests/independent_astra.rs` | 5 | A missing zero-limit member does not cancel a draw, KYC checked at formation, a finished circle can still be repaid, late settlement extends the calendar, stray coins stay surplus |
-| `tests/controls.rs` | 5 | Repaying at the 07:39:28 cutoff releases Circle 3's 4, one second later releases 0, in either settlement order; the same wallet under Ada's ME ID or another ME ID; a middle seat's choice; four healthy circles sharing early turns; one lock request refused over the cap, then overdue, then blocked, and still blocked after full repayment |
+| `tests/controls.rs` | 5 | A scheduled repayment at the 07:39:28 cutoff succeeds and Circle 3 releases 4; one second later the contract refuses it and Circle 3 releases 0, in either settlement order; the same wallet under Ada's ME ID or another ME ID; a middle seat's choice; four healthy circles sharing early turns; one lock request refused over the cap, then overdue, then blocked, and still blocked after full repayment |
 | `tests/choice.rs` | 1 (192 runs) | Dara's limit of 0, 1 or 2 under all 64 repayment patterns; writes the vectors the app's simulator must reproduce |
 | `tests/second_seat.rs` | 1 (192 runs) | Ben's limit of 0, 1 or 2 under all 64 repayment patterns, in the recorded order; writes `app/test/second-seat.csv` (`ERANOS_BEN_CSV`) |
 | `tests/random_histories.rs` | 1 (2,000 runs) | About 57,000 random calls; every invariant holds after each one |
@@ -172,7 +176,7 @@ Any contradiction is a mismatch; missing, malformed or unsupported evidence is i
 
 After every call, accepted or rejected, the harness checks that the books equal the native balance, each ME ID's ledger equals its undrawn reservations plus unpaid principal, no saver holds claims above deposits × limit, a rejected call changes nothing, and no event attribute is empty.
 
-The app (`app/`) has 116 unit tests (exact amount parsing, receipt reconciliation, the 192 simulator vectors for Dara's seat and 192 for Ben's, 71 evidence faults through the real loader, and later histories such as a wallet move before approval and two transactions in one block) and 134 browser cases on the production builds: 14 for the public build (no wallet path on any route, both seats of Try a limit, first click, offline use and recovery, replay timing, reduced motion, keyboard, layout from 320 px and at 2x zoom), the 71 evidence faults rendered, and 49 wallet and member cases on the signing build, including account changes and page changes while the transaction is being finalised, a second tab, refused storage and receipts that show the wrong effect. The node is answered from `app/test/chain.json`, 62 public responses captured at block 5,951,497; nothing leaves the machine.
+The app (`app/`) has 116 unit tests (exact amount parsing, receipt reconciliation, the 192 simulator vectors for Dara's seat and 192 for Ben's, 71 evidence faults through the real loader, and later histories such as a wallet move before approval and two transactions in one block) and 135 browser cases on the production builds: 15 for the public build (no wallet path on any route, both seats of Try a limit, the judge path's links, first click, offline use and recovery, replay timing, reduced motion, keyboard, layout from 320 px and at 2x zoom), the 71 evidence faults rendered, and 49 wallet and member cases on the signing build, including account changes and page changes while the transaction is being finalised, a second tab, refused storage and receipts that show the wrong effect. The node is answered from `app/test/chain.json`, 62 public responses captured at block 5,951,497; nothing leaves the machine.
 
 ## Reproduce the contract build
 
@@ -207,7 +211,7 @@ Our November registration described pooled payouts with holdbacks, everyone cont
 - Pilot on testnet; not audited. Do not hold real savings in it.
 - A round lasts at most 30 days, but a round only ends when someone settles it, so a late settlement extends the calendar and a creditor may wait.
 - Withdrawals need the ME ID's current, active wallet. If the issuer marks an ID inactive, its credit stays recorded until it is active again.
-- Every transaction costs a network fee, refused ones included, paid by its signer. With demo amounts of 0.001 MEC the fees are large relative to the principal; they are not part of the circle's accounting and say nothing about production costs. Measured on testnet: the member's four fees were 57,000 umec, 5.7% of the 1,000,000 umec deposited; the other 11 rehearsal executions cost 147,700, so all 15 cost 204,700 umec against the 200,000 umec Ben drew. At these sizes the fees match the advance. The next measurement is fees per unit advanced with fewer calls per turn and larger contributions; a fee sponsor would change who pays, not the total.
+- Every transaction costs a network fee, refused ones included, paid by its signer. With demo amounts of 0.001 MEC the fees are large relative to the principal; they are not part of the circle's accounting and say nothing about production costs. Measured on testnet: the member's four fees were 57,000 umec, 5.7% of the 1,000,000 umec deposited; the other 11 rehearsal executions cost 147,700, so all 15 cost 204,700 umec against the 200,000 umec Ben drew. At these demonstration amounts the fees exceeded the advance by 2.35%; a 1% cost-to-advance ratio at the same fees would need 20,470,000 umec advanced. The next measurement is fees per unit advanced with fewer calls per turn and larger contributions; a fee sponsor would change who pays, not the total.
 - A recorded miss blocks that ME ID from new advances on this deployment, and the block stays after full repayment. The member can still save in a circle with a limit of 0; a way back for members who repay is open work.
 - The cap and the block are per deployment. They do not see other apps, other contracts or duplicate real-world identities.
 - The cap limits what one ME ID can borrow. It is not a ceiling on any lender's loss; a lender's exposure is the sum of their own pair limits.

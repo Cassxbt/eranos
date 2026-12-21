@@ -18,7 +18,10 @@ const MECHANISM = [
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' })
 
-export function Overview({ focus }: { focus?: 'limit' }) {
+/** Sections a direct link can open on: #/limit, #/receipts and #/wallet. */
+const SECTIONS = { limit: 'choose', receipts: 'receipts', wallet: 'wallet-move' } as const
+
+export function Overview({ focus }: { focus?: keyof typeof SECTIONS }) {
   const [chain, setChain] = useState<Chain | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [round, setRound] = useState(0)
@@ -34,7 +37,7 @@ export function Overview({ focus }: { focus?: 'limit' }) {
     }
   }, [round])
   useEffect(() => {
-    if (focus === 'limit') scrollTo('choose')
+    if (focus) scrollTo(SECTIONS[focus])
   }, [focus])
   const steps = useMemo(() => (chain ? buildStory(chain) : []), [chain])
   const pivot = steps.findIndex((s) => s.hash === DECISION.withheld.txhash)

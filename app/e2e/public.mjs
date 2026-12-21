@@ -160,8 +160,29 @@ await t.case('R40', "Ben's seat opens at the recorded 2 and shows what he may bo
   await page.locator('.seat-pick label', { hasText: 'Dara' }).click()
   const dara = await page.locator('.rows output').allInnerTexts()
   expect(dara.slice(0, 4).join(' ') === '6 28 24 6', `switching seats did not reset Dara to 2: ${dara.join(' ')}`)
+  expect(/seat=dara/.test(await page.evaluate(() => location.hash)), 'choosing Dara did not put her in the address')
+  await page.reload()
+  await page.getByText('You are Dara, fourth of five').waitFor({ timeout: 10000 })
   await page.goto(`${ORIGIN}/#/limit?seat=ben`)
   await page.getByText("You are Ben, second of five").waitFor({ timeout: 5000 })
+  await context.close()
+})
+
+await t.case('R41', 'For judges: every stop is a link, the Keplr receipts are listed, and no stale status remains', async () => {
+  const { page, context } = await open(browser)
+  await page.goto(`${ORIGIN}/#/judges`)
+  await page.getByText('Eight stops.').waitFor({ timeout: 10000 })
+  const hrefs = await page.locator('ol.path a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
+  for (const want of ['#/', '#/limit', '#/limit?seat=dara', '#/form', '#/wallet', '#/receipts', '#/proof']) expect(hrefs.includes(want), `missing ${want}`)
+  const text = await page.locator('main').innerText()
+  expect(!/pending|not shipped yet|90 seconds/i.test(text.replace(/Not shipped/g, '')), 'stale status text')
+  const keplr = await page.locator('#keplr a[href*="/cosmos/tx/v1beta1/txs/"]').count()
+  expect(keplr === 5, `Keplr receipts: ${keplr}`)
+  await page.goto(`${ORIGIN}/#/wallet`)
+  await page.waitForFunction(() => {
+    const r = document.getElementById('wallet-move')?.getBoundingClientRect()
+    return r && r.top < window.innerHeight && r.bottom > 0
+  }, null, { timeout: 10000 })
   await context.close()
 })
 

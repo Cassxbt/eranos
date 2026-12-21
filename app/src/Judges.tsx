@@ -30,7 +30,12 @@ const REAL: [string, string, string][] = [
   ['Re-deriving every payout, approval and balance from the node', 'Live read', 'runs in your browser on the Proof page'],
   ['KYC level below 2, an inactive ME ID, an ME ID moved to a new wallet, an identity outage at draw time', 'Local contract test', "contract tests against a stand-in for ME Hub's identity module"],
   ["Choosing a limit in Ben's or Dara's seat", 'Simulation', "the contract's settlement rules in the browser, matched against 192 Rust runs for each seat"],
-  ['Repaying one second after the cutoff, and the same wallet under another ME ID', 'Local contract test', 'tests/controls.rs: paid by the 07:39:28 cutoff, Circle 3 releases 4; one second late, 0, in either settlement order'],
+  [
+    'A repayment at the cutoff and one second after it; the same wallet under another ME ID',
+    'Local contract test',
+    'tests/controls.rs: a scheduled repayment at 07:39:28 succeeds and Circle 3 releases 4; at 07:39:29 the contract refuses it and Circle 3 releases 0, in either settlement order',
+  ],
+  ['Four circles that rotate the order', 'Local contract test', 'tests/controls.rs: everyone repays; Ada, Ben, Chi and Dara each borrow 12 in total and lend and recover 12; Eli, at 0, neither'],
   [
     'Signing with Keplr from the app',
     'Real wallet, testnet',
@@ -44,6 +49,17 @@ const REAL: [string, string, string][] = [
   ['ME Pass in-app signing, gas sponsorship', 'Not shipped', 'members pay their own testnet fees'],
 ]
 
+const LCD = 'https://beta-hub-1317.explorer-testnet.me'
+const REHEARSAL_CONTRACT = 'me10vz40dlcsch4caq0wtclvyfy89lwphn5gndasq77l5dldyer3czq6kcpf2'
+/** artifacts/rehearsal-member.json and the relayed lock from artifacts/rehearsal-run-20261220-211437.jsonl. */
+const KEPLR: [string, string, string, string][] = [
+  ['Propose, signed in Keplr', '4BB233925828273AF4E08F946DA8213EB01BCEBF5858C6A953986F5770DAB0F1', '5,959,340', '02:55:56'],
+  ['Approve, signed in Keplr', '8BAE78534B33B9A383E06788AFE1050422A79491E921CA23A1A0167103C0C752', '5,959,418', '03:02:20'],
+  ['Lock, relayed by a test account', '98C818FADD461D2B3D66AED5654CBFDF899E41CFAFFB430D205DF827D71544EF', '5,959,420', '03:02:30'],
+  ['Deposit 10 units, signed in Keplr', '814F07E06BE673811BFA41AC5A02F462BE7BA524DB97B401878FE2B7149CFED9', '5,959,446', '03:04:38'],
+  ['Withdraw 10 units, signed in Keplr', 'CCC3E413D55987D995B201E2FF7342B7551CD257CF1EF6B2E6AC8137395171CD', '5,959,566', '03:14:28'],
+]
+
 const TONE: Record<string, string> = { 'Recorded testnet': 'mint', 'Live read': 'mint', 'Real wallet, testnet': 'mint', 'Not shipped': 'coral' }
 
 export function Judges() {
@@ -53,7 +69,7 @@ export function Judges() {
       <section className="page-head rise">
         <p className="kicker">For judges · no wallet</p>
         <h1>
-          Six stops.
+          Eight stops.
           <br />
           <em>No wallet.</em>
         </h1>
@@ -65,16 +81,22 @@ export function Judges() {
           </li>
           <li>
             <a href="#/limit">Take Ben's seat</a>: letting Ada use 2 lets him borrow 4 on his turn, and Ada's miss leaves him 8 with 2 still owed. Then{' '}
-            <a href="#/limit?seat=dara">take Dara's</a>, who gets nothing early in her place, and compare the recorded 2 with 0.
+            <a href="#/limit?seat=dara">take Dara's</a>, who gets nothing early in her place, compare the recorded 2 with 0, and read why she might lend anyway.
           </li>
           <li>
-            Below: proposal 2 asked for 6 more and was refused at the cap; proposal 3, approved in advance at 4, locked.
+            <a href="#/form">Form a circle</a>: load the five-member example and see each pair's lower limit. Practice only; nothing is signed.
           </li>
           <li>
-            On the overview, <em>A new wallet is not a new person</em>: the local contract test of an ME ID moving wallets.
+            Below on this page: proposal 2 asked for 6 more and was refused at the cap; proposal 3, approved in advance at 4, locked.
           </li>
           <li>
-            <em>What Ben got back</em>: five receipts reconcile 10 in, 9 withdrawn and 1 still owed to him.
+            <a href="#/wallet">A new wallet is not a new person</a>: the local contract test of an ME ID moving wallets, refusal by refusal.
+          </li>
+          <li>
+            <a href="#/receipts">What Ben got back</a>: five receipts reconcile 10 in, 9 withdrawn and 1 still owed to him.
+          </li>
+          <li>
+            Below on this page: a member signed a circle in Keplr, on a separate instance of the same code, with every receipt linked.
           </li>
           <li>
             <a href="#/proof">The Proof page</a>: choose Remove one approval, read the named mismatch, restore, and open any receipt.
@@ -97,6 +119,31 @@ export function Judges() {
           Contract <span className="mono">{DEPLOYMENT.contract}</span>, code {DEPLOYMENT.codeId}, instantiated with no admin; the Proof page checks that, the code bytes and every
           transaction above against the public node.
         </p>
+      </section>
+
+      <section className="section" id="keplr">
+        <p className="kicker">A member signed a circle in Keplr · separate instance, not part of the Proof page's verdict</p>
+        <p className="small">
+          On 21 December 2026 a member with a testnet ME ID took the middle seat of a three-member circle on a separate instance of code {DEPLOYMENT.codeId},{' '}
+          <a href={`${LCD}/cosmwasm/wasm/v1/contract/${REHEARSAL_CONTRACT}`} target="_blank" rel="noreferrer" className="mono">
+            {REHEARSAL_CONTRACT.slice(0, 10)}…{REHEARSAL_CONTRACT.slice(-6)}
+          </a>
+          , and signed four transactions from the local signing build. Two test accounts took the other seats. Ten units in, ten back before fees; each charge equalled the
+          fee shown before signing, 57,000 umec in all.
+        </p>
+        <ul className="txlist">
+          {KEPLR.map(([what, hash, height, time]) => (
+            <li key={hash}>
+              <span className="verdict verdict-included">Included</span>
+              <span className="txlist-label">
+                {what} <span className="dim">· {time} UTC · block {height}</span>
+              </span>
+              <a href={`${LCD}/cosmos/tx/v1beta1/txs/${hash}`} target="_blank" rel="noreferrer" className="mono">
+                {hash.slice(0, 8)}…{hash.slice(-6)}
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="section">

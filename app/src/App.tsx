@@ -92,7 +92,9 @@ export default function App() {
         </nav>
       </header>
       <main id="main" tabIndex={-1}>
-        {page === 'overview' && <Overview focus={route.startsWith('/limit') ? 'limit' : undefined} />}
+        {page === 'overview' && (
+          <Overview focus={route.startsWith('/limit') ? 'limit' : route.startsWith('/receipts') ? 'receipts' : route.startsWith('/wallet') ? 'wallet' : undefined} />
+        )}
         {page === 'app' && <MemberPage />}
         {page === 'form' && <FormationPage />}
         {page === 'proof' && <ProofPage />}
