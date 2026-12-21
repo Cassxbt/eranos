@@ -332,7 +332,7 @@ await t.case('W23', 'the unknown outcome survives a member switch and a reload, 
   s.ctl.receipt = 'effect'
   await s.page.locator('.pending').getByRole('button', { name: 'Check receipt' }).or(s.page.locator('.pending').getByText(/^Done:/)).first().waitFor({ timeout: 20000 })
   if (await s.page.locator('.pending').getByRole('button', { name: 'Check receipt' }).count()) await s.page.locator('.pending').getByRole('button', { name: 'Check receipt' }).click()
-  await s.page.locator('.pending').getByText(/^Done: paid 100000 umec/).waitFor({ timeout: 20000 })
+  await s.page.locator('.pending').getByText(/^Done: paid 100,000 umec/).waitFor({ timeout: 20000 })
   expect(s.ctl.sent.length === 1, `${s.ctl.sent.length} broadcasts`)
   await s.context.close()
 })

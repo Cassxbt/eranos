@@ -189,18 +189,19 @@ export function reconcile(intent: Pick<Intent, 'contract' | 'kind' | 'msg' | 'fu
 }
 
 function summary(kind: string, a: Record<string, string>, funds: bigint): string {
+  const umec = (v: bigint | string | undefined) => `${(typeof v === 'bigint' ? v : (int(v) ?? 0n)).toLocaleString('en-US')} umec`
   switch (kind) {
     case 'deposit':
     case 'repay':
-      return `the contract recorded your ${funds} umec`
+      return `the contract recorded your ${umec(funds)}`
     case 'cure':
-      return `paid ${funds} umec; ${a.remaining} umec still owed`
+      return `paid ${umec(funds)}; ${umec(a.remaining)} still owed`
     case 'exit':
-      return `${a.amount} umec credited, ready to withdraw`
+      return `${umec(a.amount)} credited, ready to withdraw`
     case 'withdraw':
-      return `${a.amount} umec sent to your wallet`
+      return `${umec(a.amount)} sent to your wallet`
     case 'resolve':
-      return int(a.drawn) === 0n && a.draw_refused ? `turn settled; ${a.credited} umec credited and the advance was withheld (${a.draw_refused})` : `turn settled; ${a.credited} umec credited`
+      return int(a.drawn) === 0n && a.draw_refused ? `turn settled; ${umec(a.credited)} credited and the advance was withheld (${a.draw_refused})` : `turn settled; ${umec(a.credited)} credited`
     case 'propose':
       return `proposal ${a.proposal} created with terms ${a.digest.slice(0, 12)}…; nobody has approved it yet`
     case 'approve':
@@ -208,7 +209,7 @@ function summary(kind: string, a: Record<string, string>, funds: bigint): string
     case 'revoke':
       return `seat ${Number(a.seat) + 1} withdrew its approval`
     case 'lock':
-      return `circle ${a.circle} locked; reserved ${a.reserved}`
+      return `circle ${a.circle} locked; advances reserved by seat: ${a.reserved.split(',').map(umec).join(', ')}`
   }
   return 'included'
 }

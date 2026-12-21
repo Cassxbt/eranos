@@ -27,7 +27,7 @@ describe('reconcile', () => {
   const withheld = step(/releases 0: Ada's 4 is withheld/)
 
   it('reconciles the recorded cure and withdrawal exactly', () => {
-    expect(reconcile(intentOf(cure), cure.txhash, receipt(cure.txhash))).toEqual({ state: 'reconciled', note: 'paid 100000 umec; 100000 umec still owed' })
+    expect(reconcile(intentOf(cure), cure.txhash, receipt(cure.txhash))).toEqual({ state: 'reconciled', note: 'paid 100,000 umec; 100,000 umec still owed' })
     expect(reconcile(intentOf(withdraw), withdraw.txhash, receipt(withdraw.txhash)).state).toBe('reconciled')
   })
 

@@ -12,8 +12,10 @@ Every step is read from chain state before it is sent, so `run` can be stopped a
 import json
 import sys
 import time
+from pathlib import Path
 
-import scenario as s
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # `python3 -I` drops the script's own directory
+import scenario as s  # noqa: E402
 
 U, C = s.U, s.C
 INTERVAL = 300
