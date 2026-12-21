@@ -1,0 +1,128 @@
+{
+ "contract": "me10vz40dlcsch4caq0wtclvyfy89lwphn5gndasq77l5dldyer3czq6kcpf2",
+ "member_did": "2612215408588",
+ "signed_in": "Keplr, local signing build pinned to this instance",
+ "transactions": [
+  {
+   "action": "propose",
+   "msg": {
+    "propose": {
+     "members": [
+      "me1u47j7hp45rjwfl43gztwwd5z34c23nl85ssz5e",
+      "me1a8r98jf0juhawvhcwwu9yyc5flktu9fvqxmflg",
+      "me1m8rhrtsxjwz8juxyzmay5hzea3qjdedd453hyz"
+     ],
+     "limits": [
+      "200000",
+      "0",
+      "200000"
+     ],
+     "contribution": "1000000",
+     "interval_secs": 300
+    }
+   },
+   "funds": [],
+   "txhash": "4BB233925828273AF4E08F946DA8213EB01BCEBF5858C6A953986F5770DAB0F1",
+   "height": 5959340,
+   "time": "2026-12-21T02:55:56Z",
+   "code": 0,
+   "fee": [
+    {
+     "denom": "umec",
+     "amount": "18000"
+    }
+   ],
+   "signer": "me1a8r98jf0juhawvhcwwu9yyc5flktu9fvqxmflg",
+   "wasm": {
+    "action": "propose",
+    "proposal": "1",
+    "digest": "8c993b5803277ced3847b7316b27ceed6248d29918563a4e19ccc7d06edfffbf",
+    "expires": "1797825356"
+   }
+  },
+  {
+   "action": "approve",
+   "msg": {
+    "approve": {
+     "proposal": 1,
+     "digest": "8c993b5803277ced3847b7316b27ceed6248d29918563a4e19ccc7d06edfffbf"
+    }
+   },
+   "funds": [],
+   "txhash": "8BAE78534B33B9A383E06788AFE1050422A79491E921CA23A1A0167103C0C752",
+   "height": 5959418,
+   "time": "2026-12-21T03:02:20Z",
+   "code": 0,
+   "fee": [
+    {
+     "denom": "umec",
+     "amount": "13500"
+    }
+   ],
+   "signer": "me1a8r98jf0juhawvhcwwu9yyc5flktu9fvqxmflg",
+   "wasm": {
+    "action": "approve",
+    "proposal": "1",
+    "seat": "1",
+    "did": "2612215408588"
+   }
+  },
+  {
+   "action": "deposit",
+   "msg": {
+    "deposit": {
+     "circle": 1,
+     "round": 0
+    }
+   },
+   "funds": [
+    {
+     "denom": "umec",
+     "amount": "1000000"
+    }
+   ],
+   "txhash": "814F07E06BE673811BFA41AC5A02F462BE7BA524DB97B401878FE2B7149CFED9",
+   "height": 5959446,
+   "time": "2026-12-21T03:04:38Z",
+   "code": 0,
+   "fee": [
+    {
+     "denom": "umec",
+     "amount": "13500"
+    }
+   ],
+   "signer": "me1a8r98jf0juhawvhcwwu9yyc5flktu9fvqxmflg",
+   "wasm": {
+    "action": "deposit",
+    "circle": "1",
+    "round": "0",
+    "seat": "1",
+    "amount": "1000000"
+   }
+  },
+  {
+   "action": "withdraw",
+   "msg": {
+    "withdraw": {}
+   },
+   "funds": [],
+   "txhash": "CCC3E413D55987D995B201E2FF7342B7551CD257CF1EF6B2E6AC8137395171CD",
+   "height": 5959566,
+   "time": "2026-12-21T03:14:28Z",
+   "code": 0,
+   "fee": [
+    {
+     "denom": "umec",
+     "amount": "12000"
+    }
+   ],
+   "signer": "me1a8r98jf0juhawvhcwwu9yyc5flktu9fvqxmflg",
+   "wasm": {
+    "action": "withdraw",
+    "did": "2612215408588",
+    "to": "me1a8r98jf0juhawvhcwwu9yyc5flktu9fvqxmflg",
+    "amount": "1000000"
+   }
+  }
+ ]
+}
