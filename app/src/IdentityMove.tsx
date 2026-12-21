@@ -4,7 +4,7 @@
  * explanation of a design Eranos does not use. The recorded testnet run never moved Ada's wallet.
  */
 const ROWS: [string, string, string][] = [
-  ['Ada’s ME ID moves to a new wallet', 'The ME ID keeps its record: 6 of 10 in use, the overdue debt, the block', 'The new wallet starts empty: 0 in use, no debt, no block'],
+  ['Ada’s ME ID moves to a new wallet', 'The ME ID keeps its record: 6 of 10 in use, and any debt or block it later gets', 'The new wallet starts empty: 0 in use, no debt, no block'],
   ['Before her deadline, a new circle asks for 6 more', 'Refused: 6 in use plus 6 is over the cap of 10', 'Would lock: the fresh address has a fresh cap'],
   ['After the deadline passes unpaid, before anyone settles', 'Refused: the ME ID is overdue', 'Would lock'],
   ['After a circle records the miss', 'Refused: the ME ID is blocked from new advances on this contract', 'Would lock'],

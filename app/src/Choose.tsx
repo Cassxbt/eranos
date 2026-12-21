@@ -18,7 +18,8 @@ const SEATS: Record<SeatKey, { index: number; name: string; place: string }> = {
   dara: { index: 3, name: 'Dara', place: 'fourth' },
 }
 /** `#/limit?seat=dara` opens Dara's seat; anything else opens Ben's. */
-const seatInHash = (): SeatKey => (/[?&]seat=dara(&|$)/.test(window.location.hash) ? 'dara' : 'ben')
+const seatInHash = (): SeatKey => (/[?&]seat=dara(&|$)/i.test(window.location.hash) ? 'dara' : 'ben')
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 type Scenario = 'healthy' | 'ada' | 'worst'
 const SCENARIOS: [Scenario, string][] = [
@@ -80,6 +81,7 @@ export function Choose() {
       if (!window.location.hash.startsWith('#/limit')) return
       setSeatKey(seatInHash())
       setQ(RECORDED_Q)
+      setScenario('ada')
     }
     window.addEventListener('hashchange', follow)
     return () => window.removeEventListener('hashchange', follow)
@@ -131,7 +133,7 @@ export function Choose() {
           </p>
         )}
         <fieldset className="limits">
-          <legend className="sr-only">Your limit per earlier member, in units</legend>
+          <legend className="sr-only">Your limit, in units</legend>
           {[0n, 1n, 2n].map((v) => (
             <label key={v.toString()} className={q === v ? 'on' : ''}>
               <input type="radio" name="seat-limit" checked={q === v} onChange={() => setQ(v)} />
@@ -144,7 +146,7 @@ export function Choose() {
           {seatKey === 'ben'
             ? q === 0n
               ? 'Zero: Ada borrows nothing from you and you borrow nothing. You withdraw 10 on your turn either way.'
-              : `Let Ada use ${n(lent)} if you can borrow ${n(borrow)} on your turn? If everyone pays, you withdraw ${n(m.healthy.sim.payouts[me])} and repay ${n(borrow)} later. If Ada misses, you withdraw ${n(m.ada.sim.payouts[me])} and she still owes you ${n(m.ada.sim.unpaid[me])}.`
+              : `Ada may use ${n(lent)} of your savings, and you may borrow ${n(borrow)} on your turn. If everyone pays, you withdraw ${n(m.healthy.sim.payouts[me])} and repay ${n(borrow)} later. If Ada misses, you withdraw ${n(m.ada.sim.payouts[me])} and she still owes you ${n(m.ada.sim.unpaid[me])}.`
             : q === 0n
               ? `Zero: nobody may borrow from you, so all ${n(saved)} stay yours for your own turn.`
               : `${q} ${word(q)} per person. Up to ${n(lent)} of your ${n(saved)} can go to earlier members; at least ${n(saved - lent)} stay outside any advance.`}
@@ -227,9 +229,9 @@ export function Choose() {
           Each unit is 100,000 umec. The figures apply the contract's own settlement rules to every combination of missed repayments ({m.runs} distinct at this
           limit) and match 192 runs of the contract itself for each seat.{' '}
           {seatKey === 'ben' && (
-            <a href="#receipts" className="link">
+            <button className="link" onClick={() => document.getElementById('receipts')?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' })}>
               What actually happened to Ben on testnet
-            </a>
+            </button>
           )}
         </p>
 

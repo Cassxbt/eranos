@@ -2,7 +2,7 @@
 
 **Savings circles where each member decides how much of their savings others may receive early, and one ME ID ledger caps borrowing across every circle on the contract.**
 
-In a rotating savings circle, the members who are paid early are borrowing from the members who wait. When an early recipient stops paying, the waiting members lose money, without a per-member limit they agreed to in advance. Because on-chain circles track members by wallet, a defaulter can also simply join the next circle with a new wallet.
+In a rotating savings circle, the members who are paid early are borrowing from the members who wait. When an early recipient stops paying, the waiting members lose money they never agreed in advance to risk. And where circles track members by wallet, a defaulter can simply join the next circle with a new wallet.
 
 Eranos makes that lending explicit, agreed and bounded:
 
@@ -102,7 +102,7 @@ Replace the ME ID with a wallet address and the protections that depend on knowi
 - **to withdraw:** only the ME ID's current active wallet;
 - **to settle a turn or pay a debt:** anyone, so one absent member cannot stall a round.
 
-A recorded miss blocks that ME ID from new advances on this deployment, and the block stays after full repayment; the member can still join a circle with a limit of 0 and save. Refusals come in a fixed order on the same lock request: over the cap, then overdue, then blocked (`same_lock_request_has_three_distinct_reasons_to_fail`).
+A recorded miss blocks that ME ID from new advances on this deployment, and the block stays after full repayment; the member can still join a circle with a limit of 0 and save. As time passes, the same lock request is refused for a different reason each time: first over the cap, then overdue, then blocked (`same_lock_request_has_three_distinct_reasons_to_fail`).
 
 The wallet check matters because ME Hub keeps answering for an old address after the ID moves. The tests `stale_wallet_cannot_act_after_rebind` and `debt_and_capacity_follow_the_me_id_not_the_wallet` fail if positions are keyed by wallet. The record is per deployment: another Eranos deployment keeps its own ledger.
 
@@ -164,7 +164,7 @@ Any contradiction is a mismatch; missing, malformed or unsupported evidence is i
 | `tests/independent_216.rs` | 7 | Independent review of code 216: relayed lock and revoke, a half-unit cure, an exited creditor's claim, temporary delinquency, instance isolation, storage growth |
 | `tests/release_review.rs` | 6 | KYC level 5, oversized contributions refused, unsafe instantiation refused, only a listed member may propose, exit frees the circle slot, 15 seats in four overlapping circles |
 | `tests/independent_astra.rs` | 5 | A missing zero-limit member does not cancel a draw, KYC checked at formation, a finished circle can still be repaid, late settlement extends the calendar, stray coins stay surplus |
-| `tests/controls.rs` | 5 | Repaying at the 07:39:28 cutoff releases Circle 3's 4, one second later releases 0, in either settlement order; the same wallet under Ada's ME ID or another ME ID; Ben's choice in the second seat; four healthy circles sharing early turns; one lock request refused over the cap, then overdue, then blocked, and still blocked after full repayment |
+| `tests/controls.rs` | 5 | Repaying at the 07:39:28 cutoff releases Circle 3's 4, one second later releases 0, in either settlement order; the same wallet under Ada's ME ID or another ME ID; a middle seat's choice; four healthy circles sharing early turns; one lock request refused over the cap, then overdue, then blocked, and still blocked after full repayment |
 | `tests/choice.rs` | 1 (192 runs) | Dara's limit of 0, 1 or 2 under all 64 repayment patterns; writes the vectors the app's simulator must reproduce |
 | `tests/second_seat.rs` | 1 (192 runs) | Ben's limit of 0, 1 or 2 under all 64 repayment patterns, in the recorded order; writes `app/test/second-seat.csv` (`ERANOS_BEN_CSV`) |
 | `tests/random_histories.rs` | 1 (2,000 runs) | About 57,000 random calls; every invariant holds after each one |

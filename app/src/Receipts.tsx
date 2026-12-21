@@ -84,7 +84,7 @@ export function Receipts() {
           <summary>Where did the other {units(ben.canceledAdvance)} go?</summary>
           <p>
             Had everyone repaid, Ben's turn would have paid {units(healthy)}: the {units(ben.credited)} left after lending, Ada's {units(ben.lent)} back, and a {units(ben.canceledAdvance)}-unit advance from
-            Chi, Dara and Eli. That advance was new borrowing, canceled when Ada's miss made the circle savings-only. Losing an advance is not losing savings: of the {units(healthy - ben.credited)}-unit
+            Chi and Dara. That advance was new borrowing, canceled when Ada's miss made the circle savings-only. Losing an advance is not losing savings: of the {units(healthy - ben.credited)}-unit
             gap, {units(ben.lent)} was unpaid principal and {units(ben.canceledAdvance)} was canceled borrowing. {units(ben.recovered)} of the {units(ben.lent)} has since been repaid.
           </p>
         </details>
