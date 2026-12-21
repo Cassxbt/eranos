@@ -23,6 +23,7 @@ function scripted() {
     }
     if (url.includes('/cosmos/auth/v1beta1/accounts/')) return { delay: ctl.delays.account, json: { account: { '@type': '/cosmos.auth.v1beta1.BaseAccount', account_number: '42', sequence: ctl.sequence ?? '7' } } }
     if (url.includes('/cosmos/bank/v1beta1/balances/') && !url.includes(CONTRACT)) return { json: { balance: { denom: ctl.balanceDenom ?? 'umec', amount: ctl.balance } } }
+    if (url.includes('/cosmos/tx/v1beta1/txs?events=') && decodeURIComponent(url).includes('tx.acc_seq=')) return { json: { tx_responses: ctl.sequenceUsedBy ? [{ txhash: ctl.sequenceUsedBy(ctl) }] : [] } }
     const byHash = /\/cosmos\/tx\/v1beta1\/txs\/([0-9A-F]{64})$/.exec(url)
     const mine = byHash && ctl.sent.find((d) => d.hash === byHash[1])
     if (mine) return receipt(mine, ctl.receipt)
@@ -589,11 +590,26 @@ await t.case('L16', 'a possibly-sent transaction resolves as not included once t
   const c = await review(s)
   await c.getByRole('button', { name: 'Sign with Keplr' }).click()
   await outcome(c).filter({ hasText: /may have been sent/ }).waitFor()
-  s.ctl.sequence = '8'
+  s.ctl.sequenceUsedBy = () => 'F'.repeat(64)
   const panel = s.page.locator('.pending')
   await panel.getByText(/Not included: the wallet has since used this transaction's sequence number/).waitFor({ timeout: 20000 })
   await panel.getByRole('button', { name: 'Clear' }).click()
   await s.page.waitForFunction(() => JSON.parse(localStorage.getItem('eranos.pending.v1') ?? '[]').length === 0)
+  await s.context.close()
+})
+
+await t.case('L17', 'control: when the node names this very transaction for its sequence, it is never called not included', async () => {
+  const s = await asAda((ctl) => ((ctl.post = 'abort'), (ctl.receipt = 'pending'), (ctl.sequenceUsedBy = (c) => c.sent[0].hash)))
+  const c = await review(s)
+  await c.getByRole('button', { name: 'Sign with Keplr' }).click()
+  await outcome(c).filter({ hasText: /may have been sent/ }).waitFor()
+  // The account has moved past this sequence because of this very transaction, not indexed yet.
+  s.ctl.sequence = '8'
+  const panel = s.page.locator('.pending')
+  // Long enough for at least one more poll after the move, and for a guess to make its second read.
+  await panel.getByText(/no receipt yet for the expected hash/).waitFor({ timeout: 30000 })
+  await s.page.waitForTimeout(12000)
+  expect(!(await panel.getByText(/Not included/).count()), await panel.innerText())
   await s.context.close()
 })
 

@@ -1,11 +1,13 @@
 """Rehearsal: a real member signs from Keplr in the middle seat of a fresh instance of code 216.
 
-Seats are [ben, owner, chi] with limits [2, 0, 2] units, 10 units a turn, 150-second turns. The owner signs
+Seats are [ben, owner, chi] with limits [2, 0, 2] units, 10 units a turn, 300-second turns. The owner signs
 four transactions in the browser (propose, approve, deposit, withdraw); this script signs everything else
 with the disposable test keys and records every transaction.
 
   python3 scripts/rehearsal.py deploy            instantiate code 216 again, no admin, same settings
   python3 scripts/rehearsal.py run <owner>       approve, lock, deposit, settle and repay around the owner
+
+Every step is read from chain state before it is sent, so `run` can be stopped and started again.
 """
 import json
 import sys
@@ -14,7 +16,7 @@ import time
 import scenario as s
 
 U, C = s.U, s.C
-INTERVAL = 150
+INTERVAL = 300
 LIMITS = [2 * U, 0, 2 * U]
 DEPLOYMENT = s.ROOT / "artifacts/rehearsal-deployment.json"
 APP_PIN = s.ROOT / "app/src/deployment-rehearsal.json"
@@ -58,14 +60,66 @@ def poll(what, read, every=4, limit=3600):
     sys.exit(f"gave up waiting: {what}")
 
 
-def owner_proposal(owner):
-    """The first proposal on this instance, held to exactly the agreed terms."""
-    p = s.smart({"proposal": {"id": 1}})["proposal"]
+def agreed(p, owner):
     want = {"members": [s.ADDR["ben"], owner, s.ADDR["chi"]], "limits": [str(x) for x in LIMITS], "contribution": str(C), "interval_secs": INTERVAL}
     got = {"members": [m["address"] for m in p["members"]], "limits": p["limits"], "contribution": p["contribution"], "interval_secs": p["interval_secs"]}
-    if got != want or p["proposer"] != owner:
-        sys.exit(f"proposal 1 is not the agreed one, stopping without approving.\n want {want} proposed by {owner}\n got  {got} proposed by {p['proposer']}")
-    return p
+    return got == want and p["proposer"] == owner
+
+
+seen = set()
+
+
+def owner_proposal(owner):
+    """The newest proposal by the owner on exactly the agreed terms. Anything else is reported and never approved."""
+    found, pid = None, 1
+    while True:
+        try:
+            p = s.smart({"proposal": {"id": pid}})["proposal"]
+        except Exception:
+            return found
+        if agreed(p, owner):
+            found = p
+        elif pid not in seen:
+            seen.add(pid)
+            print(f"proposal {pid} is not on the agreed terms; it will not be approved: {p['members']} {p['limits']} {p['contribution']} {p['interval_secs']}")
+        pid += 1
+
+
+def countdown(cutoff, note):
+    """Waits until chain time passes `cutoff`, printing the time left every 30 seconds."""
+    last = None
+    while (now := s.chain_time()) <= cutoff:
+        left = cutoff - now
+        if last is None or last - left >= 30:
+            print(f"  {left:>3} s left {note}")
+            last = left
+        time.sleep(3)
+
+
+def drive(cid):
+    """Advances circle `cid` from whatever state it is in to finished."""
+    while True:
+        view = s.circle(cid)
+        c = view["circle"]
+        if view["finished"]:
+            return
+        r, seats = c["round"], c["seats"]
+        if s.chain_time() <= c["cutoff"]:
+            if r < 2 and not seats[2]["deposited"]:
+                s.execute(f"chi deposits, turn {r + 1}", "chi", {"deposit": {"circle": cid, "round": r}}, C)
+                continue
+            due = [d for d in view["debts"] if d["creditor"] == r and not seats[d["debtor"]]["repaid"]]
+            for d in due:
+                s.execute(f"ben repays chi {int(d['amount']) // U}, turn {r + 1}", "ben", {"repay": {"circle": cid, "round": r, "debtor": d["debtor"]}}, int(d["amount"]))
+            if due:
+                continue
+            countdown(c["cutoff"], f"in turn {r + 1}" + (": the owner deposits now (signature 3 of 4)" if r == 0 and not seats[1]["deposited"] else ""))
+            continue
+        if r == 0:
+            print("the owner's deposit is in" if seats[1]["deposited"] else "the owner missed turn 1: the circle continues, and the owner will have nothing to withdraw")
+        s.execute(f"settle turn {r + 1}", "chi" if r != 1 else "ben", {"resolve": {"circle": cid, "round": r}})
+        if r == 1:
+            print("the owner withdraws now (signature 4 of 4)")
 
 
 def run(owner):
@@ -74,34 +128,24 @@ def run(owner):
     s.LOG = s.ROOT / "artifacts" / f"rehearsal-run-{time.strftime('%Y%m%d-%H%M%S')}.jsonl"
     print(f"rehearsal instance {s.CONTRACT}; owner {owner}; log {s.LOG.name}")
 
-    p = poll("the owner's proposal (signature 1 of 4)", lambda: owner_proposal(owner))
+    p = poll("the owner's proposal on the agreed terms (signature 1 of 4)", lambda: owner_proposal(owner))
+    pid = p["id"]
+    if not p["locked"]:
+        for seat, who in ((0, "ben"), (2, "chi")):
+            if not (p["approvals"][seat] and p["members"][seat]["address"] == s.ADDR[who]):
+                s.execute(f"{who} approves proposal {pid}", who, {"approve": {"proposal": pid, "digest": p["digest"]}})
+        p = poll("the owner's approval (signature 2 of 4)", lambda: (lambda q: q if q["approvals"][1] or q["locked"] else None)(s.smart({"proposal": {"id": pid}})["proposal"]))
+        if not p["locked"]:
+            s.execute(f"ben locks proposal {pid} as circle {pid}", "ben", {"lock": {"proposal": pid}})
+    drive(pid)
+
     for who in ("ben", "chi"):
-        s.execute(f"{who} approves proposal 1", who, {"approve": {"proposal": 1, "digest": p["digest"]}})
-    poll("the owner's approval (signature 2 of 4)", lambda: s.smart({"proposal": {"id": 1}})["proposal"]["approvals"][1])
-
-    s.execute("ben locks proposal 1 as circle 1", "ben", {"lock": {"proposal": 1}})
-    s.execute("chi deposits, turn 1", "chi", {"deposit": {"circle": 1, "round": 0}}, C)
-    cutoff = s.circle(1)["circle"]["cutoff"]
-    print(f"turn 1 closes at chain time {cutoff}: the owner deposits now (signature 3 of 4)")
-    s.wait_until(cutoff)
-    paid = s.circle(1)["circle"]["seats"][1]["deposited"]
-    print("the owner's deposit is in" if paid else "the owner missed turn 1: the circle continues, and the owner will have nothing to withdraw")
-    s.execute("settle turn 1: ben draws 2", "chi", {"resolve": {"circle": 1, "round": 0}})
-
-    s.execute("chi deposits, turn 2", "chi", {"deposit": {"circle": 1, "round": 1}}, C)
-    s.wait_until(s.circle(1)["circle"]["cutoff"])
-    s.execute("settle turn 2: the owner's 10 credited", "ben", {"resolve": {"circle": 1, "round": 1}})
-    print("the owner withdraws now (signature 4 of 4)")
-
-    s.execute("ben repays chi 2, turn 3", "ben", {"repay": {"circle": 1, "round": 2, "debtor": 0}}, 2 * U)
-    s.wait_until(s.circle(1)["circle"]["cutoff"])
-    s.execute("settle turn 3: chi's 18 saved and 2 repaid", "chi", {"resolve": {"circle": 1, "round": 2}})
-    s.execute("ben withdraws his 2", "ben", {"withdraw": {}})
-    s.execute("chi withdraws her 20", "chi", {"withdraw": {}})
-
-    if paid:
-        did = s.smart({"identity": {"address": owner}})["did"]
-        poll("the owner's withdrawal", lambda: s.smart({"account": {"did": did}})["claimable"] == "0", limit=7200)
+        did = s.smart({"identity": {"address": s.ADDR[who]}})["did"]
+        if s.smart({"account": {"did": did}})["claimable"] != "0":
+            s.execute(f"{who} withdraws", who, {"withdraw": {}})
+    did = s.smart({"identity": {"address": owner}})["did"]
+    if s.smart({"account": {"did": did}})["claimable"] != "0":
+        poll("the owner's withdrawal (signature 4 of 4)", lambda: s.smart({"account": {"did": did}})["claimable"] == "0", limit=7200)
     print("custody", s.smart({"custody": {}}))
     print(f"log written to {s.LOG}")
 

@@ -12,9 +12,9 @@ import { SignatureCard } from './MemberPage'
 import { parseUnits } from './money'
 import { PendingPanel } from './PendingPanel'
 import { onPendingChange, readPending } from './pending'
-import { proposalActions } from './formation-actions'
+import { lockProblem, proposalActions, quotesProblem, type Readiness } from './formation-actions'
 import { plural, when, type Action } from './position'
-import type { Config, IdentityView, ProposalView } from './types'
+import type { AccountView, Config, IdentityView, ProposalView } from './types'
 import { advancesOf, fundingRiskOf, termsDigest } from './verify'
 import demo from './demo-members.json'
 
@@ -61,13 +61,15 @@ function usePending(): ReturnType<typeof readPending> {
 
 /** Limits and contributions in display units, parsed exactly; a limit may be zero. */
 function parseLimit(text: string, max: bigint): { ok: true; umec: bigint } | { ok: false; error: string } {
-  return text.trim() === '0' ? { ok: true, umec: 0n } : parseUnits(text, max)
+  return /^(0+\.?0*|\.0+)$/.test(text.trim()) ? { ok: true, umec: 0n } : parseUnits(text, max)
 }
 
 export function FormationPage() {
   const w = useWallet()
   const pending = usePending()
-  const [config, setConfig] = useState<Config | null>(null)
+  // undefined while reading, null when the node could not answer: no terms are checked against guessed settings.
+  const [config, setConfig] = useState<Config | null | undefined>(undefined)
+  const [settled, setSettled] = useState(0)
   useEffect(() => {
     smart<Config>({ config: {} }).then(setConfig, () => setConfig(null))
   }, [])
@@ -102,9 +104,10 @@ export function FormationPage() {
           </p>
         )}
       </section>
-      {SIGNING && w.wallet && <PendingPanel payer={w.wallet} onSettled={() => undefined} />}
+      {SIGNING && w.wallet && <PendingPanel payer={w.wallet} onSettled={() => setSettled((n) => n + 1)} />}
+      {config === null && <p className="warn">The contract's settings could not be read just now, so no terms can be checked. Reload to try again.</p>}
       <Draft wallet={w.wallet} own={w.own} config={config} inFlight={inFlight} />
-      <OpenProposal wallet={w.wallet} own={w.own} config={config} inFlight={inFlight} />
+      <OpenProposal wallet={w.wallet} own={w.own} config={config} inFlight={inFlight} settled={settled} />
     </div>
   )
 }
@@ -112,7 +115,7 @@ export function FormationPage() {
 interface Props {
   wallet: string | null
   own: IdentityView | null
-  config: Config | null
+  config: Config | null | undefined
   inFlight: (a: Action) => boolean
 }
 
@@ -168,12 +171,13 @@ function Draft({ wallet, own, config, inFlight }: Props) {
   })
   const dids = ids.map((l) => (l?.state === 'ok' ? l.id.did : '')).filter(Boolean)
   if (new Set(dids).size !== dids.length) problems.push('Two seats hold the same ME ID: one person, one seat.')
-  if (!c.ok) problems.push(`Contribution: ${c.error}`)
+  if (!c.ok) problems.push(`Contribution: ${c.error.replace('still owed', 'allowed')}`)
   parsedLimits.forEach((p, i) => {
     if (!p.ok) problems.push(`Seat ${i + 1} limit: ${p.error.replace('still owed', 'allowed (20% of the contribution)')}`)
   })
   if (!Number.isInteger(secs) || secs < minInterval || secs > MAX_INTERVAL) problems.push(`Each turn lasts ${minInterval} to ${MAX_INTERVAL.toLocaleString()} seconds.`)
-  if (addresses.length >= 3 && advance.every((a) => a === 0n)) problems.push('Every pair needs at least one nonzero limit, or there is nothing to agree: the contract refuses a circle with no advance.')
+  if (addresses.length >= 3 && advance.every((a) => a === 0n)) problems.push('At least two members need a nonzero limit, or no advance is possible: the contract refuses a circle without one.')
+  if (!config) problems.push(config === null ? 'The contract settings could not be read.' : 'Reading the contract settings…')
   if (SIGNING && wallet && !addresses.includes(wallet)) problems.push('The proposer must be one of the members: add your connected wallet to a seat.')
 
   const msg = { propose: { members: addresses, limits: values.map(String), contribution: c.ok ? c.umec.toString() : '0', interval_secs: secs } }
@@ -198,12 +202,15 @@ function Draft({ wallet, own, config, inFlight }: Props) {
   const example = () => {
     const ben = demo.find((m) => m.name === 'Ben')!.address
     const chi = demo.find((m) => m.name === 'Chi')!.address
+    setContribution('10')
     if (SIGNING && wallet) {
       setMembers([ben, wallet, chi].join('\n'))
       setLimits(['2', '0', '2'])
+      setInterval('300')
     } else {
       setMembers(demo.map((m) => m.address).join('\n'))
       setLimits(['2', '2', '2', '2', '0'])
+      setInterval('150')
     }
   }
 
@@ -301,38 +308,46 @@ function Draft({ wallet, own, config, inFlight }: Props) {
   )
 }
 
-type Loaded = { view: ProposalView; digest: string; now: number } | { error: string }
+type Read = { view: ProposalView; digest: string; now: number; ready: Readiness }
+type Loaded = Read | { error: string }
 
-function OpenProposal({ wallet, own, config, inFlight }: Props) {
+/** The proposal, its digest recomputed here, the chain time, and every member's current identity and account. */
+async function readProposal(id: number, config: Config): Promise<Read> {
+  const [view, head] = await Promise.all([smart<ProposalView>({ proposal: { id } }), latestBlock()])
+  if (view.proposal?.id !== id || !Array.isArray(view.proposal.members) || !Array.isArray(view.seats)) throw new Error(`malformed proposal ${id}`)
+  const digest = await termsDigest(NETWORK.chainId, DEPLOYMENT.contract, view.proposal, config.denom)
+  const settle = <T,>(r: PromiseSettledResult<T>) => (r.status === 'fulfilled' ? r.value : undefined)
+  const [identities, accounts] = await Promise.all([
+    Promise.allSettled(view.proposal.members.map((m) => smart<IdentityView>({ identity: { address: m.address } }))),
+    Promise.allSettled(view.proposal.members.map((m) => smart<AccountView>({ account: { did: m.did } }))),
+  ])
+  return { view, digest, now: Math.floor(Date.parse(head.time) / 1000), ready: { identities: identities.map(settle), accounts: accounts.map(settle) } }
+}
+
+function OpenProposal({ wallet, own, config, inFlight, settled }: Props & { settled: number }) {
   const [input, setInput] = useState('')
   const [round, setRound] = useState(0)
   const [loaded, setLoaded] = useState<{ id: number; data: Loaded } | null>(null)
   const id = /^[1-9]\d{0,6}$/.test(input.trim()) ? Number(input.trim()) : null
 
   useEffect(() => {
-    if (id === null) return
+    if (id === null || !config) return
     let live = true
-    Promise.all([smart<ProposalView>({ proposal: { id } }), latestBlock()]).then(
-      async ([view, head]) => {
-        if (view.proposal?.id !== id || !Array.isArray(view.proposal.members)) throw new Error(`malformed proposal ${id}`)
-        const digest = await termsDigest(NETWORK.chainId, DEPLOYMENT.contract, view.proposal, config?.denom ?? NETWORK.denom)
-        if (live) setLoaded({ id, data: { view, digest, now: Math.floor(Date.parse(head.time) / 1000) } })
-      },
-      (e) => live && setLoaded({ id, data: { error: /not found/.test(String((e as Error)?.message)) ? `There is no proposal ${id} on this contract.` : lookupError(e) } }),
-    )
+    readProposal(id, config)
+      .then((data) => live && setLoaded({ id, data }))
+      .catch((e) => live && setLoaded({ id, data: { error: /not found/.test(String((e as Error)?.message)) ? `There is no proposal ${id} on this contract.` : lookupError(e) } }))
     return () => {
       live = false
     }
-  }, [id, round, config])
+  }, [id, round, config, settled])
 
   const data = loaded && loaded.id === id ? loaded.data : null
-  const actions = useMemo(() => (data && 'view' in data ? proposalActions(data.view, data.digest, data.now, own) : []), [data, own])
+  const actions = useMemo(() => (data && 'view' in data && config ? proposalActions(data.view, data.digest, data.now, own, config, data.ready) : []), [data, own, config])
   const recheck = async (): Promise<Action[]> => {
-    if (id === null) return []
-    const [view, head] = await Promise.all([smart<ProposalView>({ proposal: { id } }), latestBlock()])
-    const digest = await termsDigest(NETWORK.chainId, DEPLOYMENT.contract, view.proposal, config?.denom ?? NETWORK.denom)
+    if (id === null || !config) return []
+    const fresh = await readProposal(id, config)
     setRound((r) => r + 1)
-    return proposalActions(view, digest, Math.floor(Date.parse(head.time) / 1000), own)
+    return proposalActions(fresh.view, fresh.digest, fresh.now, own, config, fresh.ready)
   }
 
   return (
@@ -348,7 +363,7 @@ function OpenProposal({ wallet, own, config, inFlight }: Props) {
       {!SIGNING && <p className="dim small">The recorded run has proposals 1, 2 and 3. Proposal 2 is the one that could not lock: Ada's 6 in use plus 6 more would have passed her cap.</p>}
       {id !== null && !data && <p className="dim small">Reading proposal {id}…</p>}
       {data && 'error' in data && <p className="warn small">{data.error}</p>}
-      {data && 'view' in data && <ProposalCard data={data} wallet={wallet} />}
+      {data && 'view' in data && <ProposalCard data={data} wallet={wallet} config={config ?? null} />}
       {data && 'view' in data && (
         <div className="sigs">
           {actions.map((a) => (
@@ -371,10 +386,12 @@ function OpenProposal({ wallet, own, config, inFlight }: Props) {
   )
 }
 
-function ProposalCard({ data, wallet }: { data: { view: ProposalView; digest: string; now: number }; wallet: string | null }) {
+function ProposalCard({ data, wallet, config }: { data: Read; wallet: string | null; config: Config | null }) {
   const p = data.view.proposal
   const expired = data.now > p.expires
   const approved = p.approvals.filter(Boolean).length
+  const quotes = quotesProblem(data.view)
+  const held = !p.locked && !expired && approved === p.members.length && config ? lockProblem(data.view, config, data.ready) : null
   const status = p.locked ? `Locked as Circle ${p.id}. Open the member app to see it.` : expired ? `Expired at ${when(p.expires)}: it can no longer be approved or locked.` : `Open until ${when(p.expires)}.`
   return (
     <div className="proposal">
@@ -387,6 +404,8 @@ function ProposalCard({ data, wallet }: { data: { view: ProposalView; digest: st
       <p className="small">
         Each member saves {plural(p.contribution)} a turn; each turn lasts {p.interval_secs} seconds; proposed by <span className="mono">{NAME.get(p.proposer) ?? shortHash(p.proposer)}</span>.
       </p>
+      {quotes && <p className="warn small">Not shown as agreed: {quotes}. Do not approve.</p>}
+      {held && <p className="warn small">Every member has approved, but the contract would refuse to lock it now. {held}.</p>}
       <table className="quote">
         <thead>
           <tr>

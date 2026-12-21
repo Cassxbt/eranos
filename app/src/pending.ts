@@ -31,7 +31,7 @@ const STORE = 'eranos.pending.v1'
 export class StorageUnavailable extends Error {}
 
 const wellFormed = (r: Partial<PendingRecord>): r is PendingRecord =>
-  typeof r?.hash === 'string' && /^[0-9A-F]{64}$/.test(r.hash) && typeof r.payer === 'string' && typeof r.chainId === 'string' && typeof r.contract === 'string' && !!r.msg && typeof r.msg === 'object' && Object.keys(r.msg).length === 1 && typeof r.funds === 'string'
+  typeof r?.hash === 'string' && /^[0-9A-F]{64}$/.test(r.hash) && typeof r.payer === 'string' && typeof r.chainId === 'string' && typeof r.contract === 'string' && !!r.msg && typeof r.msg === 'object' && Object.keys(r.msg).length === 1 && typeof r.funds === 'string' && /^\d+$/.test(r.funds)
 
 /** Every readable record. A malformed entry is kept out of the list (it can never authorize anything) but not deleted. */
 export function readPending(): PendingRecord[] {

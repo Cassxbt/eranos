@@ -113,28 +113,18 @@ export function PendingPanel({ payer, onSettled }: { payer: string; onSettled: (
 const notFound = (e: unknown) => /^404\b|tx not found/i.test(String((e as Error)?.message ?? e))
 
 /**
- * True only when this transaction can never be included: the payer's account has moved past its sequence
- * number, and a read made after that, giving the indexer time to catch up, still finds no such hash.
+ * True only when the node names another transaction as the one that used this record's account sequence.
+ * Each sequence number is used once, so this transaction can then never be included.
  */
 async function neverIncluded(r: PendingRecord): Promise<boolean> {
-  if (!(await sequenceUsed(r))) return false
-  await new Promise((ok) => setTimeout(ok, 6000))
-  try {
-    await readReceipt(r.hash)
-    return false
-  } catch (e) {
-    return notFound(e)
-  }
-}
-
-async function sequenceUsed(r: PendingRecord): Promise<boolean> {
   if (r.sequence === undefined) return false
   try {
-    const res = await fetch(`${NETWORK.lcd}/cosmos/auth/v1beta1/accounts/${r.payer}`, { signal: AbortSignal.timeout(15_000) })
+    const query = encodeURIComponent(`tx.acc_seq='${r.payer}/${r.sequence}'`)
+    const res = await fetch(`${NETWORK.lcd}/cosmos/tx/v1beta1/txs?events=${query}`, { signal: AbortSignal.timeout(15_000) })
     if (!res.ok) return false
-    const { account } = await res.json()
-    const current = (account?.base_account ?? account)?.sequence
-    return /^\d+$/.test(String(current)) && BigInt(current) > BigInt(r.sequence)
+    const body = await res.json()
+    const hashes: string[] = (Array.isArray(body?.tx_responses) ? body.tx_responses : []).map((t: { txhash?: unknown }) => String(t?.txhash ?? '').toUpperCase())
+    return hashes.length > 0 && hashes.every((h) => /^[0-9A-F]{64}$/.test(h) && h !== r.hash)
   } catch {
     return false
   }
