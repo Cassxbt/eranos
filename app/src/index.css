@@ -2815,3 +2815,11 @@ main:focus {
     display: none;
   }
 }
+
+.seat-pick {
+  margin-bottom: 18px;
+}
+
+.choose-results .sim-label {
+  margin-bottom: 6px;
+}

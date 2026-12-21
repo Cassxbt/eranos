@@ -131,7 +131,7 @@ await t.case('R35', 'reduced motion: no autoplay, manual stepping through all th
 
 await t.case('R25', "Dara's prose and figures at 0, 1 and 2, with Ben and Chi advanced nothing when only Ada misses", async () => {
   const { page, context } = await open(browser)
-  await page.goto(`${ORIGIN}/#/limit`)
+  await page.goto(`${ORIGIN}/#/limit?seat=dara`)
   const want = { 0: ['4', '30', '30', '0'], 1: ['5', '29', '27', '3'], 2: ['6', '28', '24', '6'] }
   for (const q of [0, 1, 2]) {
     await page.locator('.limits label').nth(q).click()
@@ -146,6 +146,25 @@ await t.case('R25', "Dara's prose and figures at 0, 1 and 2, with Ben and Chi ad
   await context.close()
 })
 
+await t.case('R40', "Ben's seat opens at the recorded 2 and shows what he may borrow, withdraw and still be owed at 0, 1 and 2", async () => {
+  const { page, context } = await open(browser)
+  await page.goto(`${ORIGIN}/#/limit`)
+  const first = await page.locator('.rows output').allInnerTexts()
+  expect(first.join(' ') === '6 4 14 8 2', `fresh visit is not Ben at 2: ${first.join(' ')}`)
+  const want = { 0: ['4', '0', '10', '10', '0'], 1: ['5', '2', '12', '9', '1'], 2: ['6', '4', '14', '8', '2'] }
+  for (const q of [0, 1, 2, 0]) {
+    await page.locator('.limits label').nth(q).click()
+    const out = await page.locator('.rows output').allInnerTexts()
+    expect(want[q].every((v, i) => out[i] === v), `Ben q=${q}: ${out.join(' ')}`)
+  }
+  await page.locator('.seat-pick label', { hasText: 'Dara' }).click()
+  const dara = await page.locator('.rows output').allInnerTexts()
+  expect(dara.slice(0, 4).join(' ') === '6 28 24 6', `switching seats did not reset Dara to 2: ${dara.join(' ')}`)
+  await page.goto(`${ORIGIN}/#/limit?seat=ben`)
+  await page.getByText("You are Ben, second of five").waitFor({ timeout: 5000 })
+  await context.close()
+})
+
 await t.case('R37', 'arrow keys move the member selection and the limit; the member route has no self link', async () => {
   const { page, context } = await open(browser)
   await page.goto(`${ORIGIN}/#/app`)
@@ -154,9 +173,9 @@ await t.case('R37', 'arrow keys move the member selection and the limit; the mem
   expect(await page.locator('input[name="member"]').nth(1).isChecked(), 'ArrowRight did not select Ben')
   expect((await page.getByRole('link', { name: 'Open the app' }).count()) === 0, 'self link present')
   await page.goto(`${ORIGIN}/#/limit`)
-  await page.locator('input[name="dara-limit"]').first().focus()
+  await page.locator('input[name="seat-limit"]').first().focus()
   await page.keyboard.press('ArrowRight')
-  expect(await page.locator('input[name="dara-limit"]').nth(1).isChecked(), 'ArrowRight did not change the limit')
+  expect(await page.locator('input[name="seat-limit"]').nth(1).isChecked(), 'ArrowRight did not change the limit')
   await context.close()
 })
 

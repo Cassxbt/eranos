@@ -2,7 +2,7 @@
 
 **Savings circles where each member decides how much of their savings others may receive early, and one ME ID ledger caps borrowing across every circle on the contract.**
 
-In a rotating savings circle, the members who are paid early are borrowing from the members who wait. When an early recipient stops paying, the waiting members lose money, and today nobody can tell them in advance how much. Because on-chain circles track members by wallet, a defaulter can also simply join the next circle with a new wallet.
+In a rotating savings circle, the members who are paid early are borrowing from the members who wait. When an early recipient stops paying, the waiting members lose money, without a per-member limit they agreed to in advance. Because on-chain circles track members by wallet, a defaulter can also simply join the next circle with a new wallet.
 
 Eranos makes that lending explicit, agreed and bounded:
 
@@ -11,7 +11,7 @@ Eranos makes that lending explicit, agreed and bounded:
 - The first missed repayment stops all new advances in that circle. Waiting savers can then exit and are credited every unit that was never advanced.
 - One ledger keyed by **ME ID**, not wallet, caps each person's advances across every circle on this Eranos contract, and blocks a defaulter from new borrowing there, whichever wallet they use.
 
-**See it, no wallet:** [eranos-delta.vercel.app](https://eranos-delta.vercel.app), the read-only build. It opens on the recorded decision below, lets you take Dara's seat and choose her limit, shows what Ben actually got back, and `/#/proof` re-derives the whole run from a public ME Hub node in your browser. The [judge path](https://eranos-delta.vercel.app/#/judges) takes 90 seconds.
+**See it, no wallet:** [eranos-delta.vercel.app](https://eranos-delta.vercel.app), the read-only build. It opens on the recorded decision below, lets you take Ben's or Dara's seat and choose a limit, shows what Ben actually got back, and `/#/proof` re-derives the whole run from a public ME Hub node in your browser. The [judge path](https://eranos-delta.vercel.app/#/judges) lists the steps.
 
 **Deployed on ME Hub testnet (`mechain_400-1`)** with no admin: contract `me1wfk0s3q0nggwj6rkmy7eqs4g0wnyzsgfzk4u8f5tc6v7kvewaejqyalggx`, code `216`.
 
@@ -95,12 +95,14 @@ The member's four fees total 57,000 umec, the amounts quoted on each review card
 
 ## Why it needs ME ID
 
-Replace the ME ID with a wallet address and nothing above holds: a defaulter starts over with a fresh wallet and a fresh cap, one person takes two seats, and a stale wallet keeps acting after the ME ID moves. The contract reads ME Hub's `x/did` module directly through the CosmWasm Stargate allow-list (`/metaearth.did.Query/Did`):
+Replace the ME ID with a wallet address and the protections that depend on knowing the person go: a defaulter starts over with a fresh wallet and a fresh cap, one person takes two seats, and a stale wallet keeps acting after the ME ID moves. Pair limits and custody would still compute; the cap and the record of a miss would not follow anyone. The contract reads ME Hub's `x/did` module directly through the CosmWasm Stargate allow-list (`/metaearth.did.Query/Did`):
 - **to propose or approve:** an active ME ID at KYC level 2 or above (this deployment), whose current wallet is the signer;
 - **to lock:** anyone may relay a fully approved lock; it rechecks every approved member's active ME ID, level and wallet;
-- **before any advance:** the recipient and every member funding it still hold active ME IDs bound to their wallets, and nobody involved is overdue on this contract;
+- **before any advance:** the recipient and every member funding it still hold active ME IDs, and nobody involved is overdue on this contract;
 - **to withdraw:** only the ME ID's current active wallet;
-- **to settle a turn or pay a debt:** anyone, so a round can never be held hostage.
+- **to settle a turn or pay a debt:** anyone, so one absent member cannot stall a round.
+
+A recorded miss blocks that ME ID from new advances on this deployment, and the block stays after full repayment; the member can still join a circle with a limit of 0 and save. Refusals come in a fixed order on the same lock request: over the cap, then overdue, then blocked (`same_lock_request_has_three_distinct_reasons_to_fail`).
 
 The wallet check matters because ME Hub keeps answering for an old address after the ID moves. The tests `stale_wallet_cannot_act_after_rebind` and `debt_and_capacity_follow_the_me_id_not_the_wallet` fail if positions are keyed by wallet. The record is per deployment: another Eranos deployment keeps its own ledger.
 
@@ -132,7 +134,7 @@ These assume timely deposits, active ME IDs and no exits, and exclude fees. They
 ## Verify
 
 ```sh
-make verify      # contract tests, app lint/types/tests, both production builds, 133 browser cases, Wasm byte check
+make verify      # contract tests, app lint/types/tests, both production builds, 134 browser cases, Wasm byte check
 make live        # opt-in: the real verifier against the live public node
 ```
 
@@ -162,13 +164,15 @@ Any contradiction is a mismatch; missing, malformed or unsupported evidence is i
 | `tests/independent_216.rs` | 7 | Independent review of code 216: relayed lock and revoke, a half-unit cure, an exited creditor's claim, temporary delinquency, instance isolation, storage growth |
 | `tests/release_review.rs` | 6 | KYC level 5, oversized contributions refused, unsafe instantiation refused, only a listed member may propose, exit frees the circle slot, 15 seats in four overlapping circles |
 | `tests/independent_astra.rs` | 5 | A missing zero-limit member does not cancel a draw, KYC checked at formation, a finished circle can still be repaid, late settlement extends the calendar, stray coins stay surplus |
+| `tests/controls.rs` | 5 | Repaying at the 07:39:28 cutoff releases Circle 3's 4, one second later releases 0, in either settlement order; the same wallet under Ada's ME ID or another ME ID; Ben's choice in the second seat; four healthy circles sharing early turns; one lock request refused over the cap, then overdue, then blocked, and still blocked after full repayment |
 | `tests/choice.rs` | 1 (192 runs) | Dara's limit of 0, 1 or 2 under all 64 repayment patterns; writes the vectors the app's simulator must reproduce |
+| `tests/second_seat.rs` | 1 (192 runs) | Ben's limit of 0, 1 or 2 under all 64 repayment patterns, in the recorded order; writes `app/test/second-seat.csv` (`ERANOS_BEN_CSV`) |
 | `tests/random_histories.rs` | 1 (2,000 runs) | About 57,000 random calls; every invariant holds after each one |
 | unit | 2 | Enum decoding and the protobuf request encoding |
 
 After every call, accepted or rejected, the harness checks that the books equal the native balance, each ME ID's ledger equals its undrawn reservations plus unpaid principal, no saver holds claims above deposits × limit, a rejected call changes nothing, and no event attribute is empty.
 
-The app (`app/`) has 115 unit tests (exact amount parsing, receipt reconciliation, the 192 simulator vectors, 71 evidence faults through the real loader, and later histories such as a wallet move before approval and two transactions in one block) and 133 browser cases on the production builds: 13 for the public build (no wallet path on any route, first click, offline use and recovery, replay timing, reduced motion, keyboard, layout from 320 px and at 2x zoom), the 71 evidence faults rendered, and 49 wallet and member cases on the signing build, including account changes and page changes while the transaction is being finalised, a second tab, refused storage and receipts that show the wrong effect. The node is answered from `app/test/chain.json`, 62 public responses captured at block 5,951,497; nothing leaves the machine.
+The app (`app/`) has 116 unit tests (exact amount parsing, receipt reconciliation, the 192 simulator vectors for Dara's seat and 192 for Ben's, 71 evidence faults through the real loader, and later histories such as a wallet move before approval and two transactions in one block) and 134 browser cases on the production builds: 14 for the public build (no wallet path on any route, both seats of Try a limit, first click, offline use and recovery, replay timing, reduced motion, keyboard, layout from 320 px and at 2x zoom), the 71 evidence faults rendered, and 49 wallet and member cases on the signing build, including account changes and page changes while the transaction is being finalised, a second tab, refused storage and receipts that show the wrong effect. The node is answered from `app/test/chain.json`, 62 public responses captured at block 5,951,497; nothing leaves the machine.
 
 ## Reproduce the contract build
 
@@ -212,7 +216,7 @@ Our November registration described pooled payouts with holdbacks, everyone cont
 ## Layout
 
 ```
-contracts/eranos/   CosmWasm contract (Rust), 60 tests including 2,000 random histories and three independent review suites
+contracts/eranos/   CosmWasm contract (Rust), 66 tests including 2,000 random histories and three independent review suites
 app/src/            member app, limit simulator and wallet-free verifier (React, TypeScript)
 app/test/           unit tests and the recorded node responses
 app/e2e/            browser acceptance on the production builds
