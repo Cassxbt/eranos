@@ -28,7 +28,7 @@ Ada borrowed 6 in Circle 1, then had 4 reserved in Circle 3. Her repayment in Ci
 | Live read | `/#/proof` re-derives the recorded run and checks the current state against a public node, in your browser. |
 | Simulation | Dara's limit choice. It runs the settlement replay that verifies the chain and matches all 192 runs of `tests/choice.rs`. |
 | Local contract test | ME ID moved to a new wallet, KYC level below 2, a downgraded or inactive ID, an identity outage at draw time, against a stand-in for ME Hub's DID module. |
-| Real wallet, testnet | A member formed a circle and signed four transactions from Keplr in the local signing build (propose, approve, deposit, withdraw) on a fresh instance of the same code; every fee matched its quote and the instance ended holding 0. [Below](#a-real-member-from-keplr). |
+| Real wallet, testnet | A member proposed and approved a circle and signed four transactions from Keplr in the local signing build (propose, approve, deposit, withdraw) on a fresh instance of the same code; every fee matched its quote and the instance ended holding 0. [Below](#a-real-member-from-keplr). |
 | Local build only | Keplr signing and forming a circle (`/#/form`). The public build has signing compiled out and shows the same screens as practice; the signing build also passes 49 browser cases against a scripted wallet. |
 | Not shipped | ME Pass in-app signing (needs ME Open Platform mini-app onboarding). Gas sponsorship. |
 
@@ -77,7 +77,7 @@ Gross network fees on the 43 executions were 668,014 umec of test MEC, 108,000 o
 
 ## A real member, from Keplr
 
-On 2026-12-21 a member with a faucet-issued testnet ME ID (2612215408588, KYC level 2) took the middle seat of a three-member circle on a fresh instance of code 216 (`me10vz40dlcsch4caq0wtclvyfy89lwphn5gndasq77l5dldyer3czq6kcpf2`, no admin, instantiated at height 5,958,834). Seats Ben / member / Chi, limits 2 / 0 / 2 units, 10 units a turn, 300-second turns. The member signed four transactions in Keplr from the local signing build pinned to that instance; the test keys did the rest with `scripts/rehearsal.py`, which approves only a proposal on exactly the agreed terms.
+On 2026-12-21 (UTC) a member with a faucet-issued testnet ME ID (2612215408588, KYC level 2) took the middle seat of a three-member circle on a fresh instance of code 216 (`me10vz40dlcsch4caq0wtclvyfy89lwphn5gndasq77l5dldyer3czq6kcpf2`, no admin, instantiated at height 5,958,834). Seats Ben / member / Chi, limits 2 / 0 / 2 units, 10 units a turn, 300-second turns. The member signed four transactions in Keplr from the local signing build pinned to that instance; the test keys did the rest with `scripts/rehearsal.py`, which approves only a proposal on exactly the agreed terms.
 
 | Step | Signed by | Transaction | Block | Fee (umec) |
 |---|---|---|---|---|
@@ -87,10 +87,11 @@ On 2026-12-21 a member with a faucet-issued testnet ME ID (2612215408588, KYC le
 | Save 10 units, turn 1 | member, Keplr | `814F07E06BE6…` | 5,959,446 | 13,500 |
 | Settle turn 1: Ben draws 2 from Chi's savings | Chi | `76EA4B07DD1A…` | 5,959,484 | |
 | Settle turn 2: the member's 10 credited | Ben | `1DB1CD52DBC4…` | 5,959,548 | |
+| Ben repays Chi 2, turn 3 | Ben | `839AC8F371D3…` | 5,959,549 | |
 | Withdraw 10 units | member, Keplr | `CCC3E413D559…` | 5,959,566 | 12,000 |
-| Ben repays Chi 2; settle turn 3: Chi credited 20 | Ben, Chi | `839AC8F371D3…`, `DDD30F133C1C…` | 5,959,549, 5,959,612 | |
+| Settle turn 3: Chi credited 20 (18 saved, 2 repaid) | Chi | `DDD30F133C1C…` | 5,959,612 | |
 
-The member's four fees total 57,000 umec, the amounts shown on each review card before signing; the wallet went from 200,000,000 to 199,943,000 umec and the 10 units came back in full. After Ben and Chi withdrew, the instance's custody query reads 0 for savings, pending repayments, claims and bank balance. Each of the member's receipts was reconciled by the app against the reviewed effect. Every scripted transaction is in `artifacts/rehearsal-run-20261220-211437.jsonl`.
+The member's four fees total 57,000 umec, the amounts quoted on each review card before signing (gas limit × 0.03 umec); the wallet went from 200,000,000 to 199,943,000 umec and the 10 units came back in full. After Ben and Chi withdrew, the instance's custody query reads 0 for savings, pending repayments, claims and bank balance. Each receipt's contract event matches the reviewed action. The member's receipts are in `artifacts/rehearsal-member.json`, the scripted ones in `artifacts/rehearsal-run-20261220-211437.jsonl`, and the instantiation in `artifacts/rehearsal-deployment.json`.
 
 ## Why it needs ME ID
 
@@ -148,7 +149,7 @@ Any contradiction is a mismatch; missing, malformed or unsupported evidence is i
 | Build | How | Signing |
 |---|---|---|
 | Public, read-only | `npm run build` | Compiled out: no wallet call, account request or signer code exists in the bundle. URL parameters, storage and an installed extension cannot enable it. |
-| Rehearsal signing | `npm run dev:rehearsal` | The local signing build pinned at compile time to `artifacts/rehearsal-deployment.json`. Refused unless signing is on; no runtime value can choose the contract. |
+| Rehearsal signing | `npm run dev:rehearsal` | The local signing build pinned at compile time to `app/src/deployment-rehearsal.json`, the copy of `artifacts/rehearsal-deployment.json` that `rehearsal.py deploy` writes. Refused unless signing is on; no runtime value can choose the contract. |
 | Local signing | `npm run dev:signing` or `npm run build:signing` | Keplr on Ethermint `eth_secp256k1` keys. A reviewed action is frozen before signing; the network, account, spendable balance and, for personal actions, the active controller are re-read before the prompt; the returned document must equal an independent copy of what was reviewed; the transaction hash is computed locally and recorded before broadcast, so a lost response is reported as possibly sent with a hash to check, never as not sent. The last checks of the wallet, the view and any pending transaction for the same debt or turn run with no wait before the broadcast starts, and only one tab at a time may sign for one obligation. A receipt counts as done only when the contract's event shows the reviewed effect: the right debt, payer, amount and remaining balance, or a settlement that adds up. |
 
 ## Tests
@@ -186,7 +187,7 @@ python3 -I scripts/scenario.py       # five members, two circles, cap refusal, d
 python3 -I scripts/export-evidence.py && python3 -I scripts/fill-readme.py
 ```
 
-The scripts sign with disposable keys in a git-ignored `.keys/`, each bound to a faucet-issued testnet ME ID (Advanced Verification, which reads back as `KYC_LEVEL_TWO`). Use a fresh deployment for rehearsals so the recorded run stays as it is: `python3 -I scripts/rehearsal.py deploy`, then `python3 -I scripts/rehearsal.py run <your address>` while you sign from `npm run dev:rehearsal`.
+The scripts sign with disposable keys in a git-ignored `.keys/`, each bound to a faucet-issued testnet ME ID (Advanced Verification, which reads back as `KYC_LEVEL_TWO`). Use a fresh deployment for rehearsals so the recorded run stays as it is. To rehearse again, move `artifacts/rehearsal-deployment.json` aside (the recorded rehearsal instance stays on chain), run `python3 -I scripts/rehearsal.py deploy`, then `python3 -I scripts/rehearsal.py run <your address>` while you sign from `npm run dev:rehearsal`.
 
 ## Design evolution since registration
 

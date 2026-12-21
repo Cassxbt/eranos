@@ -1,6 +1,6 @@
 /**
  * The public, read-only build in a real browser: no wallet path anywhere, the proof verdict rendered for
- * all 49 evidence faults, the opening's first click, its replay timing and its reduced-motion stepping.
+ * all 71 evidence faults, the opening's first click, its replay timing and its reduced-motion stepping.
  */
 import { CASES } from './faults.mjs'
 import { EVIDENCE, ORIGIN, expect, launch, open, suite } from './harness.mjs'

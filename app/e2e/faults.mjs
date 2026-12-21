@@ -1,5 +1,5 @@
 /**
- * The 49 evidence faults from the independent review, applied to recorded node responses. Shared by the
+ * The 71 evidence faults from the independent reviews, applied to recorded node responses. Shared by the
  * unit suite (test/proof.test.ts, through the real loader) and the browser suite (e2e/public.mjs).
  * `test/chain.json` holds 62 public read-only responses captured at block 5,951,497, keyed by URL.
  */
